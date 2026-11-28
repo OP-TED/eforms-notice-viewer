@@ -5,6 +5,7 @@ import java.io.StringWriter;
 import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +36,7 @@ import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
 import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
+import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.Markup;
 import eu.europa.ted.efx.model.templates.OutlineAddress;
 import eu.europa.ted.efx.model.templates.OutlineOffset;
@@ -114,14 +116,37 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return super.toString();
   }
 
+  /**
+   * The calls of the lines that display the parts of the header, by the name of each part as a view
+   * template writes it, such as {@code PUBLICATION-DATE}, in the order of {@link HeaderPart}.
+   */
+  protected static Map<String, String> headerPartsByName(final Map<HeaderPart, Markup> parts) {
+    final Map<String, String> partsByName = new LinkedHashMap<>();
+    for (final HeaderPart part : HeaderPart.values()) {
+      if (parts.containsKey(part)) {
+        partsByName.put(part.name().replace('_', '-'), parts.get(part).script);
+      }
+    }
+    return partsByName;
+  }
+
   @Override
-  public Markup composeOutputFile(final List<Markup> globals, final List<Markup> body, final List<Markup> summary, final List<Markup> navigation, final List<Markup> fragments) {
+  public Markup composeNoticeHeader(final Map<HeaderPart, Markup> parts, final List<Markup> lines,
+      final TranslatorContext translatorContext) {
+    return generateMarkup(FreemarkerTemplate.NOTICE_HEADER,
+        Pair.of("parts", headerPartsByName(parts)),
+        Pair.of("lines", markupsListToStringList(lines)));
+  }
+
+  @Override
+  public Markup composeOutputFile(final List<Markup> globals, final List<Markup> body, final List<Markup> summary, final List<Markup> navigation, final Markup header, final List<Markup> fragments) {
     logger.trace("Composing output file with:\n\t- body:\n{}\n\t- templates:\n{}", body, fragments);
 
     final Markup unformattedMarkup = generateMarkup(
         FreemarkerTemplate.OUTPUT_FILE,
         Pair.of("translations", translations),
         Pair.of("globals", markupsListToStringList(globals)),
+        Pair.of("header", header.script),
         Pair.of("body", markupsListToStringList(body)),
         Pair.of("summary", markupsListToStringList(summary)),
         Pair.of("navigation", markupsListToStringList(navigation)),

@@ -2,6 +2,7 @@
     Available variables:
     - translations: The available translations
     - globals: A list of variable and function declarations already rendered in XSLT.
+    - header: The header of the notice, as the member "header" of the response (see header.ftl).
     - body: The main content
     - templates: A list of XSL templates to be added to the XSLT stylesheet.
     - decimalSeparator: The decimal separator to be used in the output
@@ -102,13 +103,23 @@
   <#include "../common/section_roles.ftl">
 
   <#--
-    The response holds the main section and the summary as HTML, and the navigation as the entries of
-    a menu. It is built as the XML representation of JSON and converted with xml-to-json, so that
-    every string is escaped and the result is always valid JSON.
+    The response holds the header as text, the main section and the summary as HTML, and the navigation
+    as the entries of a menu. It is built as the XML representation of JSON and converted with
+    xml-to-json, so that every string is escaped and the result is always valid JSON.
   -->
-  <#-- Each section is held in a document, also when the template has no lines in it. -->
+  <#--
+    Each section is held in a document, also when the template has no lines in it. The variables of this template
+    have names that start with "__", which cannot be declared in EFX, so that they cannot hide a variable of the view
+    template from the lines written after them.
+  -->
   <xsl:template match="/">
-    <xsl:variable name="body" as="document-node()">
+    <xsl:variable name="__header" as="document-node()">
+      <xsl:document>
+        ${header}
+      </xsl:document>
+    </xsl:variable>
+
+    <xsl:variable name="__body" as="document-node()">
       <xsl:document>
         <#list body as markup>
           ${markup}
@@ -116,18 +127,18 @@
       </xsl:document>
     </xsl:variable>
 
-    <xsl:variable name="summary-lines" as="document-node()">
+    <xsl:variable name="__summary-lines" as="document-node()">
       <xsl:document>
         <#list summary as markup>
           ${markup}
         </#list>
       </xsl:document>
     </xsl:variable>
-    <xsl:variable name="summary">
-      <xsl:apply-templates select="$summary-lines" mode="summary"/>
+    <xsl:variable name="__summary">
+      <xsl:apply-templates select="$__summary-lines" mode="summary"/>
     </xsl:variable>
 
-    <xsl:variable name="navigation" as="document-node()">
+    <xsl:variable name="__navigation" as="document-node()">
       <xsl:document>
         <#list navigation as markup>
           ${markup}
@@ -138,15 +149,16 @@
     <#-- The body and the summary are written as HTML, as the HTML page is: an empty element such as
          <span class="value"></span> stays a pair of tags, which a browser cannot take for an opening
          tag that holds the lines after it. -->
-    <xsl:variable name="html" select="map{'method': 'html', 'indent': false()}"/>
-    <xsl:variable name="json">
+    <xsl:variable name="__html" select="map{'method': 'html', 'indent': false()}"/>
+    <xsl:variable name="__json">
       <fn:map>
-        <fn:string key="body"><xsl:value-of select="serialize($body, $html)"/></fn:string>
-        <fn:string key="summary"><xsl:value-of select="serialize($summary, $html)"/></fn:string>
-        <fn:array key="navigation"><xsl:apply-templates select="$navigation/section" mode="menu"/></fn:array>
+        <xsl:copy-of select="$__header/fn:map"/>
+        <fn:string key="body"><xsl:value-of select="serialize($__body, $__html)"/></fn:string>
+        <fn:string key="summary"><xsl:value-of select="serialize($__summary, $__html)"/></fn:string>
+        <fn:array key="navigation"><xsl:apply-templates select="$__navigation/section" mode="menu"/></fn:array>
       </fn:map>
     </xsl:variable>
-    <xsl:value-of select="xml-to-json($json)"/>
+    <xsl:value-of select="xml-to-json($__json)"/>
   </xsl:template>
 
   <#--
@@ -176,6 +188,32 @@
         <xsl:sequence select="$children/*"/>
       </xsl:otherwise>
     </xsl:choose>
+  </xsl:template>
+
+  <#--
+    A part of the header becomes one entry of "parts": its name, and the caption and the value of what its
+    line displays. A line without a caption has its whole text as its value.
+  -->
+  <xsl:template match="section" mode="header-part">
+    <xsl:param name="name"/>
+    <fn:map>
+      <fn:string key="part"><xsl:value-of select="$name"/></fn:string>
+      <xsl:call-template name="caption-and-value"/>
+    </fn:map>
+  </xsl:template>
+
+  <#-- Another line of the header becomes one entry of "lines", with the lines nested in it. -->
+  <xsl:template match="section" mode="header-line">
+    <fn:map>
+      <xsl:call-template name="caption-and-value"/>
+      <fn:array key="lines"><xsl:apply-templates select="section" mode="header-line"/></fn:array>
+    </fn:map>
+  </xsl:template>
+
+  <xsl:template name="caption-and-value">
+    <xsl:variable name="captioned" select="span[@class = 'line-text']/span[@class = 'captioned']"/>
+    <fn:string key="caption"><xsl:value-of select="normalize-space($captioned/span[@class = 'caption'])"/></fn:string>
+    <fn:string key="value"><xsl:value-of select="normalize-space(($captioned/span[@class = 'content'], span[@class = 'line-text'])[1])"/></fn:string>
   </xsl:template>
 
   <#-- The templates are called by the markup inserted in the body above. -->

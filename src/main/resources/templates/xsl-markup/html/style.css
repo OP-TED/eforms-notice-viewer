@@ -2,13 +2,13 @@
    the page loads no other stylesheet: text gray-100 #333333, muted text gray-75 #666666, rules gray-20 #d8d8d8,
    links eu-blue-100 #0e47cb, the selected tab forest-110 #2c862d, Arial throughout.
 
-   The page has three areas, each with a class of its own: "summary", "navigation" and "main". A line of the notice
-   is a section with the class "heading" or "normal", the class "nesting-N" with its nesting level, a heading also
-   the class "heading-N" with its heading level, and, when it has an outline number or a tag, a class that
-   names it, such as "section-5-1" for 5.1. Its own text, before the lines nested in it, is in a span of class
-   "line-text", and its outline number in a span of class "number". The styles below rely only on these classes and
-   on the classes of the text in a line ("text", "label", "dynamic-label", "value"), never on the order of the
-   lines. */
+   The page has the header of the notice (class "notice-header") above three areas, each with a class of its own:
+   "summary", "navigation" and "main". A line of the notice is a section with the class "heading" or "normal", the
+   class "nesting-N" with its nesting level, a heading also the class "heading-N" with its heading level, and, when
+   it has an outline number or a tag, a class that names it, such as "section-5-1" for 5.1. Its own text, before the
+   lines nested in it, is in a span of class "line-text", and its outline number in a span of class "number". The
+   styles below rely only on these classes and on the classes of the text in a line ("text", "label",
+   "dynamic-label", "value"), never on the order of the lines. */
 
 html, body {
     height: 100%;
@@ -16,34 +16,136 @@ html, body {
     padding: 0;
 }
 
+/* The page is a column: the header of the notice, when the view template has one, then the tabs, or, without a
+   summary, the panels (the navigation and the main area side by side), which take the rest of the height. */
 body {
     font-family: Arial, sans-serif;
     color: #333333;
     background: #ffffff;
     height: 100vh;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
-/* Layout for when nav/body are direct children (no tabs) */
-body:not(:has(.tabs)) {
+.panels {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: row;
 }
 
-/* Fallback for browsers that don't support :has() */
-body > .nav {
-    display: flex;
-}
-
-body > .nav + .resizer + .body {
-    display: flex;
-}
-
 .tabs {
-    width: 100vw;
-    height: 100vh;
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
+}
+
+/* The header of the notice (see header.ftl): the design system's PageHeader, on gray-5 #f5f5f5. From top to bottom:
+   the first row of facts, the heading in 32px bold, the subheading in 16px, the other lines of the header section in
+   14px, each as "caption: value", with the caption in #666666 and a nested line indented, and the second row of
+   facts. The facts are in 13px capitals in #666666. In the first row, the facts on the left stay together and the facts
+   on the right are pushed to the right end, their text aligned to the right; in the second row, the facts are spread
+   across its width. A fact that does not fit wraps on itself, between words only, and a row breaks in two only when
+   its facts do not fit even so. A fact shows its value: its caption is for screen readers, which read it before the
+   value. The header takes at most half the height of the page and scrolls within it when it is taller, so that the
+   notice under it always stays in view. */
+.notice-header {
+    flex: none;
+    max-height: 50vh;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 16px 24px 28px;
+    background: #f5f5f5;
+    color: #333333;
+}
+
+.notice-header .top-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 16px;
+    margin: 12px 0 6px;
+}
+
+.notice-header .facts.start {
+    flex: none;
+    max-width: 100%;
+}
+
+.notice-header .facts.end {
+    flex: 1 1 min-content;
+    max-width: max-content;
+    margin-left: auto;
+    text-align: right;
+}
+
+.notice-header .facts.spread {
+    justify-content: space-between;
+}
+
+.notice-header .bottom-facts {
+    margin: 12px 0 0;
+}
+
+.notice-header .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #666666;
+}
+
+.notice-header .fact {
+    flex: 1 1 min-content;
+    max-width: max-content;
+}
+
+.notice-header .fact .value {
+    overflow-wrap: normal;
+}
+
+.notice-header .fact .caption,
+.notice-header .fact .separator {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.notice-header .heading {
+    margin: 0;
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+}
+
+.notice-header .subheading {
+    margin: 12px 0 0;
+    font-size: 1rem;
+    line-height: 1.62;
+}
+
+.notice-header .lines {
+    margin: 8px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.62;
+}
+
+.notice-header .lines .caption {
+    color: #666666;
+}
+
+.notice-header .lines section section {
+    padding-left: 16px;
 }
 
 /* Tab bar: the design system's Tabs. 16px labels in #333333, the selected one bold with a 3px forest-110 line
@@ -279,7 +381,7 @@ body > .nav + .resizer + .body {
 
 .body.no-nav {
     width: 100%;
-    height: 100vh;
+    height: 100%;
 }
 
 .section-title {
