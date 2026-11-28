@@ -2,6 +2,7 @@
     Available variables:
     - translations: The available translations
     - globals: A list of variable and function declarations already rendered in XSLT.
+    - header: The header of the notice (see header.ftl), or nothing when the view template has no header section.
     - body: The main content
     - templates: A list of XSL templates to be added to the XSLT stylesheet.
     - decimalSeparator: The decimal separator to be used in the output
@@ -98,14 +99,29 @@
     <xsl:sequence select="(for $language in $PREFERRED_LANGUAGES return $ref[./@languageID=$language], $ref)[1]/normalize-space(text())"/>
   </xsl:function>
 
+  <#--
+    The header of the notice is rendered first, into a document, also when the view template has no header section.
+    The title of the notice in it, when the view template displays one, is the title of the page; the rest of it is
+    shown above the tabs. Its variable has a name that starts with "__", which cannot be declared in EFX, so that it
+    cannot hide a variable of the view template from the lines displayed after it.
+  -->
   <xsl:template match="/">
+    <xsl:variable name="__header" as="document-node()">
+      <xsl:document>
+        ${header}
+      </xsl:document>
+    </xsl:variable>
     <html>
       <head>
+        <xsl:if test="$__header/header/div[@class = 'title']">
+          <title><xsl:value-of select="normalize-space($__header/header/div[@class = 'title'])"/></title>
+        </xsl:if>
         <style>
           <#include "style.css">
         </style>
       </head>
       <body>
+        <xsl:apply-templates select="$__header" mode="header"/>
         <#if summary?has_content>
         <div class="tabs">
           <div class="tab-buttons">
@@ -127,7 +143,9 @@
           </div>
         </div>
         <#else>
-        <xsl:call-template name="main-content"/>
+        <div class="panels">
+          <xsl:call-template name="main-content"/>
+        </div>
         </#if>
         <script>
           <![CDATA[
@@ -137,6 +155,10 @@
       </body>
     </html>
   </xsl:template>
+
+  <#-- Above the tabs, the header shows everything but the title of the notice, which is the title of the page. -->
+  <xsl:mode name="header" on-no-match="shallow-copy"/>
+  <xsl:template match="header/div[@class = 'title']" mode="header"/>
 
   <xsl:template name="main-content">
     <#if navigation?has_content>
