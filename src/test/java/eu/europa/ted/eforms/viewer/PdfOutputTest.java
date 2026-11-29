@@ -492,6 +492,19 @@ class PdfOutputTest {
   }
 
   @Test
+  void testAWord_CanBeBrokenBetweenItsLettersOnly() throws Exception {
+    final Processor processor = new Processor(false);
+    final XdmNode fo = fo(processor,
+        "WITH ND-Root DISPLAY Name: registration registrations information;\n");
+    final XPathCompiler xpath = processor.newXPathCompiler();
+    xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
+    // A word of 12 letters has no break point at its end, where a broken line would start with a
+    // space; a word of 13 letters has one before its last letter.
+    assertEquals("registration registration\u200Bs information", xpath.evaluate(
+        "string((//fo:flow//fo:block[contains(., 'information')])[last()])", fo).toString());
+  }
+
+  @Test
   void testALongWord_IsBrokenAndPrintedInFull() throws Exception {
     final String word = "https://example.com/" + "abcdefghij".repeat(40);
     // A colon that is text is written "\:" in a template line.

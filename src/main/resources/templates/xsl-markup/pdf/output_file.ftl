@@ -903,8 +903,8 @@
     lost, a word gets a zero-width space every 12 characters, where the line can be broken when it has to be: the word
     is still printed in full, and a zero-width space is not part of the text of the PDF (it does not show when the text
     is copied or searched). When a word still does not fit, in a narrow column or in characters of the widest kind,
-    the PDF generator lays the notice out again with BREAK_ANYWHERE, and every word can then be broken after any of its
-    characters.
+    the PDF generator lays the notice out again with BREAK_ANYWHERE, and every word can then be broken between any two
+    of its characters.
   -->
   <xsl:template match="text()" mode="inline">
     <xsl:value-of select="efx:breakable(.)"/>
@@ -912,8 +912,12 @@
 
   <xsl:function name="efx:breakable" as="xs:string">
     <xsl:param name="text" as="xs:string"/>
-    <xsl:sequence select="if ($BREAK_ANYWHERE) then replace($text, '([^\s&#x200B;])', '$1&#x200B;')
-        else replace($text, '([^\s&#x200B;]{12})', '$1&#x200B;')"/>
+    <#-- A zero-width space is put after every character, or after every 12 characters, then taken out again at the
+         end of a word: a line broken there would start with the space that follows. -->
+    <xsl:sequence select="replace(
+        if ($BREAK_ANYWHERE) then replace($text, '([^\s&#x200B;])', '$1&#x200B;')
+        else replace($text, '([^\s&#x200B;]{12})', '$1&#x200B;'),
+        '&#x200B;(\s|$)', '$1')"/>
   </xsl:function>
 
   <#-- A link to "#id" goes to the line of the notice with that id, when there is one; other links go to their address.
