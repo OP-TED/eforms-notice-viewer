@@ -68,6 +68,24 @@ class HeaderSectionTest {
   }
 
   @Test
+  void testTheSecondRowOfFacts_HasWhatIsBoughtOnTheLeftAndThePublicationOnTheRight()
+      throws Exception {
+    final Document html = Jsoup.parse(renderHtml(String.join("\n",
+        "WITH ND-Root DISPLAY Main;",
+        "--- HEADER ---",
+        "#HEADING WITH ND-Root DISPLAY Heading;",
+        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Classification;",
+        "#MAIN-NATURE WITH ND-Root DISPLAY Nature;",
+        "#PUBLICATION-NUMBER WITH ND-Root DISPLAY Number;",
+        "#PUBLICATION-DATE WITH ND-Root DISPLAY Date;",
+        "")));
+    final Element row = html.selectFirst(".notice-header .bottom-facts");
+    assertTrue(row != null, "No second row of facts");
+    assertEquals("Nature Classification", textOf(row.selectFirst(".facts.start")));
+    assertEquals("Number Date", textOf(row.selectFirst(".facts.end")));
+  }
+
+  @Test
   void testTheHeaderInJson_HasItsPartsAndLines() throws Exception {
     final String json = renderJson(String.join("\n",
         "WITH ND-Root DISPLAY Main;",

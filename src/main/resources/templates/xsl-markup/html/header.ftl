@@ -6,7 +6,7 @@
 	header. From top to bottom:
 	- the first row of facts: where the notice comes from and its form type on the left, its notice type on the right;
 	- the heading, then the subheading, then the other lines of the header section;
-	- the second row of facts: what is bought, and where and when the notice was published.
+	- the second row of facts: what is bought on the left, where and when the notice was published on the right.
 
 	Parameters:
 	- parts: for each part of the header that the view template displays, the call of the line that displays it,
@@ -19,10 +19,12 @@
 -->
 <#assign topStartParts = ["COUNTRY", "FORM-TYPE"]>
 <#assign topEndParts = ["NOTICE-TYPE"]>
-<#assign bottomParts = ["MAIN-NATURE", "MAIN-CLASSIFICATION", "PUBLICATION-NUMBER", "OJ-ISSUE", "PUBLICATION-DATE"]>
+<#assign bottomStartParts = ["MAIN-NATURE", "MAIN-CLASSIFICATION"]>
+<#assign bottomEndParts = ["PUBLICATION-NUMBER", "OJ-ISSUE", "PUBLICATION-DATE"]>
 <#assign topStart = topStartParts?filter(part -> parts[part]??)>
 <#assign topEnd = topEndParts?filter(part -> parts[part]??)>
-<#assign bottom = bottomParts?filter(part -> parts[part]??)>
+<#assign bottomStart = bottomStartParts?filter(part -> parts[part]??)>
+<#assign bottomEnd = bottomEndParts?filter(part -> parts[part]??)>
 
 <#-- A list of facts, one item for each part, in the order given, with the class of its place; nothing for no part. -->
 <#macro facts names place>
@@ -59,9 +61,10 @@
 		</#list>
 	</div>
 	</#if>
-	<#if bottom?has_content>
+	<#if bottomStart?has_content || bottomEnd?has_content>
 	<div class="bottom-facts">
-		<@facts names=bottom place="spread"/>
+		<@facts names=bottomStart place="start"/>
+		<@facts names=bottomEnd place="end"/>
 	</div>
 	</#if>
 </header>
