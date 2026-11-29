@@ -167,7 +167,8 @@ function init() {
     const debugTooltips = new Map();
     document.querySelectorAll('section[title]').forEach(function (section) {
         const lines = ['XSL template: ' + section.getAttribute('title')];
-        const style = ['heading', 'normal'].find(function (name) { return section.classList.contains(name); });
+        const style = ['heading', 'normal', 'bulleted']
+            .find(function (name) { return section.classList.contains(name); });
         if (style) lines.push('Style: ' + style);
         section.classList.forEach(function (name) {
             const nesting = /^nesting-(\d+)$/.exec(name);

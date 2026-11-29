@@ -3,11 +3,11 @@
    links eu-blue-100 #0e47cb, the selected tab forest-110 #2c862d, Arial throughout.
 
    The page has the header of the notice (class "notice-header") above three areas, each with a class of its own:
-   "summary", "navigation" and "main". A line of the notice is a section with the class "heading" or "normal", the
-   class "nesting-N" with its nesting level, a heading also the class "heading-N" with its heading level, and, when
-   it has an outline number or a tag, a class that names it, such as "section-5-1" for 5.1. Its own text, before the
-   lines nested in it, is in a span of class "line-text", and its outline number in a span of class "number". The
-   styles below rely only on these classes and on the classes of the text in a line ("text", "label",
+   "summary", "navigation" and "main". A line of the notice is a section with the class "heading", "normal" or
+   "bulleted", the class "nesting-N" with its nesting level, a heading also the class "heading-N" with its heading
+   level, and, when it has an outline number or a tag, a class that names it, such as "section-5-1" for 5.1. Its own
+   text, before the lines nested in it, is in a span of class "line-text", and its outline number in a span of class
+   "number". The styles below rely only on these classes and on the classes of the text in a line ("text", "label",
    "dynamic-label", "value"), never on the order of the lines. */
 
 html, body {
@@ -513,6 +513,51 @@ a:hover {
 
 .main .captioned > .separator {
     display: none;
+}
+
+/* A bulleted line (class "bulleted"), in main, in the summary and in the navigation, is an item of a list, as the
+   design system writes an unordered list: a disc in front of it, its text in gray-100 on one line, its caption in
+   gray-75 followed by the separator and its content, and no space between it and the next line other than that of the
+   line height. The disc hangs in front of the text, which starts 1.25rem further than the lines nested with it would:
+   in main, under a normal line, the disc takes the place of their 1.5rem indent. A line nested in a bulleted line is
+   written the same way, on one line and without columns. */
+.main section.bulleted,
+.summary section.bulleted,
+.navigation section.bulleted {
+    display: list-item;
+    list-style: disc outside;
+    margin-left: 1.25rem;
+    padding: 0;
+    font-weight: 400;
+    color: #333333;
+}
+
+.main section.normal > section.bulleted {
+    padding-left: 0;
+    margin-left: 2.75rem;
+}
+
+.main section.bulleted .captioned,
+.summary section.bulleted .captioned,
+.navigation section.bulleted .captioned {
+    display: inline;
+}
+
+.main section.bulleted .captioned > .caption,
+.summary section.bulleted .captioned > .caption,
+.navigation section.bulleted .captioned > .caption {
+    color: #666666;
+}
+
+.main section.bulleted .captioned > .separator,
+.summary section.bulleted .captioned > .separator,
+.navigation section.bulleted .captioned > .separator {
+    display: inline;
+}
+
+.main section.bulleted section.normal,
+.main section.bulleted section.normal > .line-text {
+    display: block;
 }
 
 /* A normal line without a caption (no span "captioned" in what it displays) has 12px more space above it than other

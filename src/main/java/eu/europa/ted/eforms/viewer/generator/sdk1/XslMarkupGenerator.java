@@ -297,11 +297,11 @@ public class XslMarkupGenerator implements MarkupGenerator {
   }
 
   /**
-   * @return how a fragment of the given kind is displayed, as the template receives it: "heading"
-   *         or "normal" for a template line that is displayed in a section of its own, and "" for a
+   * @return how a fragment of the given kind is displayed, as the template receives it: "heading",
+   *         "normal" or "bulleted" for a template line that is displayed itself, and "" for a
    *         fragment that is not displayed itself (a line that invokes a template, whose templates
    *         take its place, or a template that holds lines, whose lines take the place of the line
-   *         that invokes it), for which the template writes no section
+   *         that invokes it), for which the template writes nothing of its own
    */
   protected static String styleOf(final FragmentKind kind) {
     switch (kind) {
@@ -309,6 +309,8 @@ public class XslMarkupGenerator implements MarkupGenerator {
         return "heading";
       case NORMAL:
         return "normal";
+      case BULLETED:
+        return "bulleted";
       default:
         return "";
     }
