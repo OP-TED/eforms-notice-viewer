@@ -25,11 +25,11 @@
 					Look for the form of the label that matches the quantity, then the general plural, then the singular.
 					If none exists, display the label key.
 				-->
-				<xsl:value-of select="($labels//entry[@key=$plural${variableSuffix}]/text(), $labels//entry[@key=concat($singular${variableSuffix}, '.plural')]/text(), $labels//entry[@key=$singular${variableSuffix}]/text(), concat('{', $singular${variableSuffix}, '}'))[1]"/>
+				<xsl:value-of select="($labels/key('efx:label', $plural${variableSuffix})/text(), $labels/key('efx:label', concat($singular${variableSuffix}, '.plural'))/text(), $labels/key('efx:label', $singular${variableSuffix})/text(), concat('{', $singular${variableSuffix}, '}'))[1]"/>
 			<#else>
 				<xsl:variable name="label${variableSuffix}" select="."/>
 				<#-- If the label does not exist, then the label key is displayed instead. -->
-				<xsl:value-of select="($labels//entry[@key=$label${variableSuffix}]/text(), concat('{', $label${variableSuffix}, '}'))[1]"/>
+				<xsl:value-of select="($labels/key('efx:label', $label${variableSuffix})/text(), concat('{', $label${variableSuffix}, '}'))[1]"/>
 			</#if>
 		</xsl:for-each>
 	</xsl:variable>

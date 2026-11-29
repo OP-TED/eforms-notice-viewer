@@ -38,6 +38,9 @@
   <#-- The translations compile-time parameter contains a sequence of calls to fn:doc(), which will effectivelly load all labels. -->
   <xsl:variable name="labels" select="${translations}"/>
 
+  <#-- The labels are found through an index on their keys. -->
+  <#include "../common/label_index.ftl">
+
   <#-- What the calls at the top of a section pass on: no navigation id prefix and offsets 0 (see fragment_definition.ftl). -->
   <xsl:variable name="__navIdPrefix" select="''"/>
   <xsl:variable name="__nestingLevelOffset" select="0"/>
