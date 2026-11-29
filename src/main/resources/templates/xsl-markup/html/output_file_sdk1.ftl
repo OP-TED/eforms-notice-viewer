@@ -37,6 +37,9 @@
   <#-- The translations compile-time parameter contains a sequence of calls to fn:doc(), which will effectivelly load all labels. -->
   <xsl:variable name="labels" select="${translations}"/>
 
+  <#-- The labels are found through an index on their keys. -->
+  <#include "../common/label_index.ftl">
+
   <#-- Insert the user-defined variable declarations -->
   <#if globals?has_content>
     <#list globals as markup>
