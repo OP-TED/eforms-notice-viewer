@@ -11,7 +11,7 @@
         plural (unit-week.plural), then the singular (unit-week). If none exists, display the key.
     -->
     <xsl:variable name="plural" select="concat($key, efx:plural-label-suffix(xs:decimal(${quantity})))"/>
-    <span class="label" data-label-key="{$key}"><xsl:value-of select="($labels//entry[@key=$plural]/text(), $labels//entry[@key=concat($key, '.plural')]/text(), $labels//entry[@key=$key]/text(), concat('{', $key, '}'))[1]"/></span>
+    <span class="label" data-label-key="{$key}"><xsl:value-of select="($labels/key('efx:label', $plural)/text(), $labels/key('efx:label', concat($key, '.plural'))/text(), $labels/key('efx:label', $key)/text(), concat('{', $key, '}'))[1]"/></span>
 <#else>
-    <span class="label" data-label-key="{$key}"><xsl:value-of select="($labels//entry[@key=$key]/text(), concat('{', $key, '}'))[1]"/></span>
+    <span class="label" data-label-key="{$key}"><xsl:value-of select="($labels/key('efx:label', $key)/text(), concat('{', $key, '}'))[1]"/></span>
 </#if>
