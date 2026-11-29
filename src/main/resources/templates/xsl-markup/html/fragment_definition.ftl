@@ -27,7 +27,7 @@
 	                If the conditionals parameter is not empty, this is the content displayed when no condition is met
 	                (under "otherwise"). Otherwise, this is the content to display for this fragment.
 	- children:     The children of this fragment: other fragments, rendered nested under this one.
-	- style:        How the template line is displayed: "heading" or "normal".
+	- style:        How the template line is displayed: "heading", "normal" or "bulleted".
 	                Empty for a fragment that is not displayed itself (a line that invokes a template, or a template that
 	                holds lines): no section is written for it.
 	                A displayed line is a section; its own text, the number and the content, is in a span of class
