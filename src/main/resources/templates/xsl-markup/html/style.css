@@ -45,12 +45,12 @@ body {
 /* The header of the notice (see header.ftl): the design system's PageHeader, on gray-5 #f5f5f5. From top to bottom:
    the first row of facts, the heading in 32px bold, the subheading in 16px, the other lines of the header section in
    14px, each as "caption: value", with the caption in #666666 and a nested line indented, and the second row of
-   facts. The facts are in 13px capitals in #666666. In the first row, the facts on the left stay together and the facts
-   on the right are pushed to the right end, their text aligned to the right; in the second row, the facts are spread
-   across its width. A fact that does not fit wraps on itself, between words only, and a row breaks in two only when
-   its facts do not fit even so. A fact shows its value: its caption is for screen readers, which read it before the
-   value. The header takes at most half the height of the page and scrolls within it when it is taller, so that the
-   notice under it always stays in view. */
+   facts. The facts are in 13px capitals in #666666, separated by a middle dot. In both rows, the facts on the left
+   stay together and the facts on the right are pushed to the right end, their text aligned to the right. A fact that
+   does not fit wraps on itself, between words only, and a row breaks in two only when its facts do not fit even so.
+   A fact shows its value: its caption is for screen readers, which read it before the value. The header takes at
+   most half the height of the page and scrolls within it when it is taller, so that the notice under it always stays
+   in view. */
 .notice-header {
     flex: none;
     max-height: 50vh;
@@ -61,11 +61,15 @@ body {
     color: #333333;
 }
 
-.notice-header .top-facts {
+.notice-header .top-facts,
+.notice-header .bottom-facts {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 6px 16px;
+}
+
+.notice-header .top-facts {
     margin: 12px 0 6px;
 }
 
@@ -81,10 +85,6 @@ body {
     text-align: right;
 }
 
-.notice-header .facts.spread {
-    justify-content: space-between;
-}
-
 .notice-header .bottom-facts {
     margin: 12px 0 0;
 }
@@ -92,7 +92,7 @@ body {
 .notice-header .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 16px;
+    gap: 6px 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -102,9 +102,32 @@ body {
     color: #666666;
 }
 
+/* A fact is a row of its values: a part can display one line, a section, for each of several elements of the
+   notice. The values follow each other separated by commas, as in the PDF, and wrap as needed. A fact whose line
+   displays nothing for the notice is not shown. */
 .notice-header .fact {
     flex: 1 1 min-content;
     max-width: max-content;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.3em;
+}
+
+.notice-header .fact:not(:has(> section)) {
+    display: none;
+}
+
+.notice-header .fact > section:has(~ section)::after {
+    content: ",";
+}
+
+/* The middle dot before a fact that follows another shown fact of its group, at the start of its first value, so
+   that it always stays on the line of that value: decoration only, which screen readers skip. */
+.notice-header .fact:has(> section) ~ .fact:has(> section) > section:first-child::before {
+    content: "\00B7";
+    content: "\00B7" / "";
+    padding: 0 0.6em;
 }
 
 .notice-header .fact .value {

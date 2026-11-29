@@ -19,7 +19,16 @@ public enum FreemarkerTemplate {
   FUNCTION_DECLARATION("xsl-markup/html/function_declaration.ftl"),
   // JSON templates
   OUTPUT_FILE_JSON("xsl-markup/json/output_file.ftl"),
-  NOTICE_HEADER_JSON("xsl-markup/json/header.ftl");
+  NOTICE_HEADER_JSON("xsl-markup/json/header.ftl"),
+  // PDF templates: XSL-FO, for Apache FOP
+  OUTPUT_FILE_PDF("xsl-markup/pdf/output_file.ftl"),
+  NOTICE_HEADER_PDF("xsl-markup/pdf/header.ftl"),
+  FRAGMENT_DEFINITION_PDF("xsl-markup/pdf/fragment_definition.ftl"),
+  FREE_TEXT_PDF("xsl-markup/pdf/free_text.ftl"),
+  LABEL_FROM_KEY_PDF("xsl-markup/pdf/label_from_key.ftl"),
+  LABEL_FROM_EXPRESSION_PDF("xsl-markup/pdf/label_from_expression.ftl"),
+  VALUE_OF_PDF("xsl-markup/pdf/value_of.ftl"),
+  HYPERLINK_PDF("xsl-markup/pdf/hyperlink.ftl");
 
   private String path;
 

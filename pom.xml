@@ -51,13 +51,16 @@
     <version.commons-lang3>3.12.0</version.commons-lang3>
     <version.commons-jcs3>3.1</version.commons-jcs3>
     <version.dom4j>2.1.3</version.dom4j>
+    <version.fop>2.12</version.fop>
     <version.freemarker>2.3.31</version.freemarker>
     <version.jsoup>1.14.3</version.jsoup>
     <version.junit>5.7.2</version.junit>
+    <version.pdfbox>3.0.3</version.pdfbox>
     <version.logback>1.2.11</version.logback>
     <version.picocli>4.6.3</version.picocli>
     <version.slf4j>1.7.36</version.slf4j>
     <version.saxon-he>11.3</version.saxon-he>
+    <version.verapdf>1.30.4</version.verapdf>
     <version.xmlresolver>4.2.0</version.xmlresolver>
 
     <!-- Versions - Plugins -->
@@ -156,6 +159,18 @@
         <version>${version.freemarker}</version>
       </dependency>
       <dependency>
+        <groupId>org.apache.xmlgraphics</groupId>
+        <artifactId>fop</artifactId>
+        <version>${version.fop}</version>
+        <exclusions>
+          <!-- The JDK provides these interfaces (as for Saxon-HE above). -->
+          <exclusion>
+            <groupId>xml-apis</groupId>
+            <artifactId>xml-apis</artifactId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
         <groupId>org.jsoup</groupId>
         <artifactId>jsoup</artifactId>
         <version>${version.jsoup}</version>
@@ -169,6 +184,16 @@
         <groupId>org.junit.jupiter</groupId>
         <artifactId>junit-jupiter-params</artifactId>
         <version>${version.junit}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox</artifactId>
+        <version>${version.pdfbox}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.verapdf</groupId>
+        <artifactId>validation-model-jakarta</artifactId>
+        <version>${version.verapdf}</version>
       </dependency>
       <dependency>
         <groupId>org.xmlresolver</groupId>
@@ -258,6 +283,12 @@
       <artifactId>freemarker</artifactId>
     </dependency>
     <dependency>
+      <!-- Only needed for PDF output: applications that print notices add it themselves. -->
+      <groupId>org.apache.xmlgraphics</groupId>
+      <artifactId>fop</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
       <groupId>org.jsoup</groupId>
       <artifactId>jsoup</artifactId>
     </dependency>
@@ -269,6 +300,18 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-params</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Tests read the text and the links of the PDFs. -->
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Tests check that the PDFs conform to PDF/A, with an independent validator. -->
+      <groupId>org.verapdf</groupId>
+      <artifactId>validation-model-jakarta</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
