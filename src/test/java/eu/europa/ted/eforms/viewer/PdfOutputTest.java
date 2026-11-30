@@ -110,7 +110,8 @@ class PdfOutputTest {
   @Test
   void testThePdf_ConformsToPdfA() throws Exception {
     VeraGreenfieldFoundryProvider.initialise();
-    // With all the labels, so that the part titles and the TED link are checked too.
+    // With all the labels, so that the part titles and the TED link are checked too. The headings
+    // "Lot ${BT-137-Lot}" print identifiers, so the monospace font is checked too.
     final byte[] pdf = viewer(true, true, labels(true))
         .generatePdfBytes("en", "pdf-test", notice(), xsl(TEMPLATE));
     try (PDFAParser parser =
@@ -514,6 +515,63 @@ class PdfOutputTest {
   }
 
   @Test
+  void testEmailAddresses_AreMailtoLinks() throws Exception {
+    try (PDDocument pdf = Loader.loadPDF(onePage("WITH ND-Root DISPLAY ${BT-506-Organization-Company};\n", notice()))) {
+      assertEquals(List.of("mailto:info@fin-adm.com", "mailto:info@example.com", "mailto:info@env-dpt.com",
+          "mailto:info@example.com", "mailto:info@appeal-adm-proc.com", "mailto:info@pub-mediator.com",
+          "mailto:esender@esendcorp.lu", "mailto:service-provider@service-provider-corp.lu"), linkTargets(pdf, 1));
+      assertTrue(textOfPage(pdf, 1).contains("info@fin-adm.com, info@example.com"), textOfPage(pdf, 1));
+    }
+  }
+
+  @Test
+  void testWebAddresses_LinkToThemselves_WithHttpWhenTheyHaveNone() throws Exception {
+    final String xml = Files.readString(NOTICE, NoticeViewerConstants.DEFAULT_CHARSET);
+    assertTrue(xml.contains("https://www.fin-leg.com") && xml.contains("https://www.env-dpt.com"));
+    final NoticeDocument notice = new NoticeDocument(xml
+        .replace("https://www.fin-leg.com", "www.fin-leg.com")
+        .replace("https://www.env-dpt.com", "javascript:alert(1)"));
+    try (PDDocument pdf = Loader.loadPDF(onePage("WITH ND-Root DISPLAY ${BT-505-Organization-Company};\n", notice))) {
+      assertEquals(List.of("https://www.fin-adm.com", "http://www.fin-leg.com", "http://javascript:alert(1)",
+          "https://www.employment-legis.com", "https://www.appeal-adm-proc.com", "https://www.pub-mediator.com",
+          "https://esendercorp.eu"), linkTargets(pdf, 1));
+      assertTrue(textOfPage(pdf, 1).contains("https://www.fin-adm.com, www.fin-leg.com"), textOfPage(pdf, 1));
+    }
+  }
+
+  @Test
+  void testWebAddressesInALinkOfTheTemplate_AreTextInThatLink() throws Exception {
+    try (PDDocument pdf = Loader.loadPDF(onePage(
+        "WITH ND-Root DISPLAY ${BT-505-Organization-Company}@{'https://example.com/'};\n", notice()))) {
+      assertEquals(List.of("https://example.com/"), linkTargets(pdf, 1));
+      assertTrue(textOfPage(pdf, 1).contains("https://www.fin-adm.com, https://www.fin-leg.com"), textOfPage(pdf, 1));
+    }
+  }
+
+  @Test
+  void testAnApostropheInAWebAddress_IsKeptInItsLink() throws Exception {
+    final String xml = Files.readString(NOTICE, NoticeViewerConstants.DEFAULT_CHARSET);
+    final NoticeDocument notice =
+        new NoticeDocument(xml.replace("https://www.fin-leg.com", "https://www.fin-leg.com/o'brien"));
+    try (PDDocument pdf = Loader.loadPDF(onePage("WITH ND-Root DISPLAY ${BT-505-Organization-Company};\n", notice))) {
+      assertEquals("https://www.fin-leg.com/o%27brien", linkTargets(pdf, 1).get(1));
+    }
+  }
+
+  @Test
+  void testIdentifiers_ArePrintedInLiberationMono_AndOtherTextInLiberationSans() throws Exception {
+    try (PDDocument pdf = Loader.loadPDF(onePage(
+        "WITH ND-Root DISPLAY Lots: ${BT-137-Lot};\n1 WITH ND-Lot DISPLAY Lot ${BT-137-Lot};\n", notice()))) {
+      // The regular fonts are named LiberationMono and LiberationSans, after a prefix of the subset.
+      assertTrue(fontOf(pdf, "LOT-0001").endsWith("+LiberationMono"), fontOf(pdf, "LOT-0001"));
+      assertTrue(fontOf(pdf, "Lots").endsWith("+LiberationSans"), fontOf(pdf, "Lots"));
+      // In a heading, an identifier is bold, as the rest of the heading.
+      assertTrue(fontOf(pdf, "Lot LOT").endsWith("+LiberationSans-Bold"), fontOf(pdf, "Lot LOT"));
+      assertTrue(fontOfLast(pdf, "LOT-0001").endsWith("+LiberationMono-Bold"), fontOfLast(pdf, "LOT-0001"));
+    }
+  }
+
+  @Test
   void testATitleOnlyHeader_IsPrintedWithoutTitleBlock() throws Exception {
     final byte[] pdf = pdf(String.join("\n",
         "WITH ND-Root DISPLAY Main line: value;",
@@ -734,6 +792,58 @@ class PdfOutputTest {
     stripper.getText(pdf);
     assertFalse(found.isEmpty(), text);
     return found.get(0);
+  }
+
+  /**
+   * The addresses of the links of a page to the web, each once: a link printed on two lines has a
+   * part on each, with the same address.
+   */
+  private static List<String> linkTargets(final PDDocument pdf, final int page) throws IOException {
+    final List<String> targets = new ArrayList<>();
+    for (String link : links(pdf, page)) {
+      if (targets.isEmpty() || !targets.get(targets.size() - 1).equals(link)) {
+        targets.add(link);
+      }
+    }
+    return targets;
+  }
+
+  /** A PDF without summary and table of contents, so that the notice starts on page 1. */
+  private static byte[] onePage(final String template, final NoticeDocument notice) throws Exception {
+    return viewer(false, false).generatePdfBytes("en", "pdf-test", notice, xsl(template));
+  }
+
+  /** The font of the first character of the first text of the PDF that starts with the given text. */
+  private static String fontOf(final PDDocument pdf, final String text) throws IOException {
+    final List<String> fonts = fontsOf(pdf, text);
+    assertFalse(fonts.isEmpty(), text);
+    return fonts.get(0);
+  }
+
+  /** The font of the first character of the last text of the PDF that starts with the given text. */
+  private static String fontOfLast(final PDDocument pdf, final String text) throws IOException {
+    final List<String> fonts = fontsOf(pdf, text);
+    assertFalse(fonts.isEmpty(), text);
+    return fonts.get(fonts.size() - 1);
+  }
+
+  private static List<String> fontsOf(final PDDocument pdf, final String text) throws IOException {
+    final List<String> fonts = new ArrayList<>();
+    final PDFTextStripper stripper = new PDFTextStripper() {
+      @Override
+      protected void writeString(final String string, final List<TextPosition> positions)
+          throws IOException {
+        // A word can be printed in several pieces, each in its own font: the text is looked for in each.
+        for (int i = 0; i < positions.size(); i++) {
+          if (string.startsWith(text, i)) {
+            fonts.add(positions.get(i).getFont().getName());
+          }
+        }
+        super.writeString(string, positions);
+      }
+    };
+    stripper.getText(pdf);
+    return fonts;
   }
 
   /** The addresses of the links of a page to the web. */
