@@ -21,16 +21,18 @@
 
   <#--
     In the navigation, what a heading itself displays, its number and its content, becomes a link to
-    the heading with the same id in the main section. The lines nested in it, and the lines of a
-    template that it invokes, follow as they are: the headings among them are links of their own.
-    A heading that displays nothing itself gets no link.
+    the heading with the same id in the main section. A value in it that is a link because of its
+    field type (see value_of.ftl) is plain text there, because a link cannot hold another link (see
+    without_links.ftl). The lines nested in it, and the lines of a template that it invokes, follow as
+    they are: the headings among them are links of their own. A heading that displays nothing itself
+    gets no link.
   -->
   <xsl:template match="section[@id]" mode="navigation">
     <xsl:variable name="content" select="node() except section"/>
     <xsl:copy>
       <xsl:copy-of select="@* except @id"/>
       <xsl:if test="normalize-space(string-join($content))">
-        <a href="{concat('#', @id)}"><xsl:apply-templates select="$content" mode="navigation"/></a>
+        <a href="{concat('#', @id)}"><xsl:apply-templates select="$content" mode="efx:without-links"/></a>
       </xsl:if>
       <xsl:apply-templates select="section" mode="navigation"/>
     </xsl:copy>

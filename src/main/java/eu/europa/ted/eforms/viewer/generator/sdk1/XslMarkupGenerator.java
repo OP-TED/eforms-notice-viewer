@@ -42,6 +42,7 @@ import eu.europa.ted.efx.model.templates.OutlineAddress;
 import eu.europa.ted.efx.model.templates.OutlineOffset;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeLattice;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 @SdkComponent(versions = {"1"}, componentType = SdkComponentType.MARKUP_GENERATOR)
 public class XslMarkupGenerator implements MarkupGenerator {
@@ -193,13 +194,26 @@ public class XslMarkupGenerator implements MarkupGenerator {
         Pair.of("udfNamespace", translatorOptions.getUserDefinedFunctionNamespace()));
   }
 
+  /**
+   * Displays the value of an expression. The template receives the field type of the value, so that
+   * it can show an e-mail address as a mailto: link, a web address as a link to itself, and an
+   * identifier in a monospace font. An EFX-1 template always gives the field type named like the
+   * EFX type of the value, so its values are displayed as before.
+   */
   @Override
-  public Markup renderVariableExpression(final Expression valueReference, TranslatorContext translatorContext) {
-    logger.trace("Rendering variable expression [{}]", valueReference);
+  public Markup renderVariableExpression(final Expression valueReference, final FieldTypes fieldType,
+      TranslatorContext translatorContext) {
+    logger.trace("Rendering variable expression [{}] of field type [{}]", valueReference, fieldType);
 
     return generateMarkup(
         FreemarkerTemplate.VALUE_OF,
-        Pair.of("expression", valueReference.getScript()));
+        Pair.of("expression", valueReference.getScript()),
+        Pair.of("type", fieldTypeName(fieldType)));
+  }
+
+  /** The name of a field type as the templates compare it, such as "email"; empty when there is none. */
+  protected static String fieldTypeName(final FieldTypes fieldType) {
+    return fieldType == null ? "" : fieldType.getName();
   }
 
   @Override
@@ -247,7 +261,8 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return generateMarkup(
         FreemarkerTemplate.HYPERLINK,
         Pair.of("label", label.script),
-        Pair.of("url", url.getScript()));
+        Pair.of("url", url.getScript()),
+        Pair.of("variableSuffix", String.valueOf(++variableCounter)));
   }
 
   @Override
