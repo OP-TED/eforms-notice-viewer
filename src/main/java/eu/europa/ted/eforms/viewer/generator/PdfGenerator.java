@@ -66,8 +66,9 @@ import eu.europa.ted.eforms.viewer.NoticeViewerConstants;
  *
  * <p>
  * The PDF is tagged and conforms to PDF/A-2a. Its fonts come with the notice viewer and are embedded
- * in it: Liberation Sans, and DejaVu Sans for the characters that Liberation Sans does not have (see
- * pdf/fop.xconf). A character that neither font has is printed as "#" and reported in the log.
+ * in it: Liberation Sans, and DejaVu Sans for the characters that Liberation Sans does not have, and
+ * Liberation Mono for identifiers (see pdf/fop.xconf). A character that none of the fonts of its text
+ * has is printed as "#" and reported in the log.
  *
  * <p>
  * Nothing that the notice displays may be lost. When something does not fit where it is printed,

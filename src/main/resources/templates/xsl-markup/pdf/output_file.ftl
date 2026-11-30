@@ -943,6 +943,20 @@
     </xsl:choose>
   </xsl:template>
 
+  <#-- An identifier (a value of a field of type id or id-ref, see value_of.ftl): in Liberation Mono, slightly smaller so
+       that it looks as large as the text around it. -->
+  <xsl:template match="l:mono" mode="inline">
+    <fo:inline font-family="Liberation Mono, DejaVu Sans" font-size="0.92em">
+      <xsl:apply-templates mode="inline"/>
+    </fo:inline>
+  </xsl:template>
+
+  <#-- A link inside a link: a value that is a link because of its field type (see value_of.ftl), in the text of a link
+       that the template asks for (see hyperlink.ftl). The link that the template asks for wins: the value is text only. -->
+  <xsl:template match="l:link[ancestor::l:link]" mode="inline">
+    <xsl:apply-templates mode="inline"/>
+  </xsl:template>
+
   <#-- A line break inside a line: a line separator, which FOP breaks the line at (two of them leave an empty line). -->
   <xsl:template match="l:br" mode="inline">
     <xsl:text>&#x2028;</xsl:text>

@@ -8,6 +8,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import eu.europa.ted.eforms.sdk.component.SdkComponent;
 import eu.europa.ted.eforms.sdk.component.SdkComponentType;
 import eu.europa.ted.eforms.viewer.enums.FreemarkerTemplate;
+import eu.europa.ted.efx.interfaces.Parameter;
 import eu.europa.ted.efx.interfaces.TranslatorContext;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
 import eu.europa.ted.efx.model.expressions.Expression;
@@ -17,7 +18,7 @@ import eu.europa.ted.efx.model.templates.Conditional;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.Markup;
-import eu.europa.ted.efx.interfaces.Parameter;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
 /**
  * Generates an XSL transformation that writes the notice as XSL-FO, which Apache FOP prints as a
@@ -90,10 +91,11 @@ public class XslMarkupGeneratorForPdf extends XslMarkupGenerator {
   }
 
   @Override
-  public Markup renderVariableExpression(final Expression valueReference,
+  public Markup renderVariableExpression(final Expression valueReference, final FieldTypes fieldType,
       TranslatorContext translatorContext) {
     return generateMarkup(FreemarkerTemplate.VALUE_OF_PDF,
-        Pair.of("expression", valueReference.getScript()));
+        Pair.of("expression", valueReference.getScript()),
+        Pair.of("type", fieldTypeName(fieldType)));
   }
 
   @Override

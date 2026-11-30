@@ -1,4 +1,5 @@
-Liberation Sans 2.1.5 (LiberationSans-Regular.ttf, LiberationSans-Bold.ttf)
+Liberation Sans and Liberation Mono 2.1.5 (LiberationSans-Regular.ttf, LiberationSans-Bold.ttf,
+LiberationMono-Regular.ttf, LiberationMono-Bold.ttf)
 https://github.com/liberationfonts/liberation-fonts
 
 Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine.

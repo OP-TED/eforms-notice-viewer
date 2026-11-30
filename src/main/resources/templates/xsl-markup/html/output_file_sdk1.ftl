@@ -39,6 +39,7 @@
 
   <#-- The labels are found through an index on their keys. -->
   <#include "../common/label_index.ftl">
+  <#include "../common/without_links.ftl">
 
   <#-- Insert the user-defined variable declarations -->
   <#if globals?has_content>
