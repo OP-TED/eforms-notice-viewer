@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The configuration of Apache FOP for the PDF of a notice (see PdfGenerator).
+
+  The PDF is tagged (accessibility) and conforms to PDF/A-2a. The fonts come with the notice viewer, in the folder
+  fonts next to this file, and are found on the classpath: Liberation Sans, and DejaVu Sans for the characters that
+  Liberation Sans does not have (the layout names both, in this order). Identifiers are printed in Liberation Mono,
+  also with DejaVu Sans after it. Only the characters that a PDF uses are embedded in it.
+-->
+<fop version="1.0">
+  <accessibility>true</accessibility>
+  <use-cache>false</use-cache>
+  <renderers>
+    <renderer mime="application/pdf">
+      <pdf-a-mode>PDF/A-2a</pdf-a-mode>
+      <version>1.7</version>
+      <fonts>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/LiberationSans-Regular.ttf">
+          <font-triplet name="Liberation Sans" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/LiberationSans-Bold.ttf">
+          <font-triplet name="Liberation Sans" style="normal" weight="bold"/>
+        </font>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/LiberationMono-Regular.ttf">
+          <font-triplet name="Liberation Mono" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/LiberationMono-Bold.ttf">
+          <font-triplet name="Liberation Mono" style="normal" weight="bold"/>
+        </font>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/DejaVuSans.ttf">
+          <font-triplet name="DejaVu Sans" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embedding-mode="subset" embed-url="fonts/DejaVuSans-Bold.ttf">
+          <font-triplet name="DejaVu Sans" style="normal" weight="bold"/>
+        </font>
+      </fonts>
+    </renderer>
+  </renderers>
+</fop>

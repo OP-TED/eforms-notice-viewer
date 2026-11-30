@@ -5,6 +5,7 @@ import java.io.StringWriter;
 import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,11 +34,17 @@ import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FragmentKind;
+import eu.europa.ted.efx.model.templates.FragmentOutline;
+import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.Markup;
+import eu.europa.ted.efx.model.templates.OutlineAddress;
+import eu.europa.ted.efx.model.templates.OutlineOffset;
 import eu.europa.ted.efx.model.types.EfxDataType;
 import eu.europa.ted.efx.model.types.EfxTypeLattice;
+import eu.europa.ted.efx.model.types.FieldTypes;
 
-@SdkComponent(versions = {"1", "2"}, componentType = SdkComponentType.MARKUP_GENERATOR)
+@SdkComponent(versions = {"1"}, componentType = SdkComponentType.MARKUP_GENERATOR)
 public class XslMarkupGenerator implements MarkupGenerator {
   private static final Logger logger = LoggerFactory.getLogger(XslMarkupGenerator.class);
 
@@ -110,14 +117,37 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return super.toString();
   }
 
+  /**
+   * The calls of the lines that display the parts of the header, by the name of each part as a view
+   * template writes it, such as {@code PUBLICATION-DATE}, in the order of {@link HeaderPart}.
+   */
+  protected static Map<String, String> headerPartsByName(final Map<HeaderPart, Markup> parts) {
+    final Map<String, String> partsByName = new LinkedHashMap<>();
+    for (final HeaderPart part : HeaderPart.values()) {
+      if (parts.containsKey(part)) {
+        partsByName.put(part.name().replace('_', '-'), parts.get(part).script);
+      }
+    }
+    return partsByName;
+  }
+
   @Override
-  public Markup composeOutputFile(final List<Markup> globals, final List<Markup> body, final List<Markup> summary, final List<Markup> navigation, final List<Markup> fragments) {
+  public Markup composeNoticeHeader(final Map<HeaderPart, Markup> parts, final List<Markup> lines,
+      final TranslatorContext translatorContext) {
+    return generateMarkup(FreemarkerTemplate.NOTICE_HEADER,
+        Pair.of("parts", headerPartsByName(parts)),
+        Pair.of("lines", markupsListToStringList(lines)));
+  }
+
+  @Override
+  public Markup composeOutputFile(final List<Markup> globals, final List<Markup> body, final List<Markup> summary, final List<Markup> navigation, final Markup header, final List<Markup> fragments) {
     logger.trace("Composing output file with:\n\t- body:\n{}\n\t- templates:\n{}", body, fragments);
 
     final Markup unformattedMarkup = generateMarkup(
         FreemarkerTemplate.OUTPUT_FILE,
         Pair.of("translations", translations),
         Pair.of("globals", markupsListToStringList(globals)),
+        Pair.of("header", header.script),
         Pair.of("body", markupsListToStringList(body)),
         Pair.of("summary", markupsListToStringList(summary)),
         Pair.of("navigation", markupsListToStringList(navigation)),
@@ -164,13 +194,26 @@ public class XslMarkupGenerator implements MarkupGenerator {
         Pair.of("udfNamespace", translatorOptions.getUserDefinedFunctionNamespace()));
   }
 
+  /**
+   * Displays the value of an expression. The template receives the field type of the value, so that
+   * it can show an e-mail address as a mailto: link, a web address as a link to itself, and an
+   * identifier in a monospace font. An EFX-1 template always gives the field type named like the
+   * EFX type of the value, so its values are displayed as before.
+   */
   @Override
-  public Markup renderVariableExpression(final Expression valueReference, TranslatorContext translatorContext) {
-    logger.trace("Rendering variable expression [{}]", valueReference);
+  public Markup renderVariableExpression(final Expression valueReference, final FieldTypes fieldType,
+      TranslatorContext translatorContext) {
+    logger.trace("Rendering variable expression [{}] of field type [{}]", valueReference, fieldType);
 
     return generateMarkup(
         FreemarkerTemplate.VALUE_OF,
-        Pair.of("expression", valueReference.getScript()));
+        Pair.of("expression", valueReference.getScript()),
+        Pair.of("type", fieldTypeName(fieldType)));
+  }
+
+  /** The name of a field type as the templates compare it, such as "email"; empty when there is none. */
+  protected static String fieldTypeName(final FieldTypes fieldType) {
+    return fieldType == null ? "" : fieldType.getName();
   }
 
   @Override
@@ -218,7 +261,8 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return generateMarkup(
         FreemarkerTemplate.HYPERLINK,
         Pair.of("label", label.script),
-        Pair.of("url", url.getScript()));
+        Pair.of("url", url.getScript()),
+        Pair.of("variableSuffix", String.valueOf(++variableCounter)));
   }
 
   @Override
@@ -226,24 +270,65 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return new Markup("<br/>");
   }
 
+  /**
+   * Composes a fragment definition. The template receives the outline of the fragment as plain
+   * values: its outline number, its navigation id body, how it is displayed ({@code style}, see
+   * {@link #styleOf(FragmentKind)}), its own nesting level and its own heading level (0 for a line
+   * that is not a heading). From these, and from what the calls on the way pass to the fragment
+   * (see {@link #renderFragmentInvocation(String, OutlineOffset, Set, TranslatorContext)}), the
+   * template writes the id, the section class and the levels of the line where it is displayed.
+   * An EFX-1 line has no navigation id body, so it gets no id.
+   *
+   * <p>The template also receives the caption of the line, and of each of its alternatives, apart
+   * from the content: what the template of the line displays before the colon that separates
+   * them. It is empty when the template has no caption, and always in EFX-1.
+   */
   @Override
-  public Markup composeFragmentDefinition(String name, String number, Set<Conditional> conditionals,
-      Markup content, Markup children, Set<Parameter> parameters, TranslatorContext translatorContext) {
+  public Markup composeFragmentDefinition(String name, FragmentOutline outline,
+      List<Conditional> conditionals, Markup caption, Markup content, Markup children,
+      Set<Parameter> parameters, TranslatorContext translatorContext) {
 
-    logger.trace("Composing fragment definition with: name={}, number={}, content={}", name, number, content);
+    logger.trace("Composing fragment definition with: name={}, outline={}, caption={}, content={}",
+        name, outline, caption, content);
 
     return generateMarkup(
         FreemarkerTemplate.FRAGMENT_DEFINITION,
         Pair.of("conditionals", conditionals.stream()
             .map(conditional -> Map.of(
                 "condition", conditional.getCondition().getScript(),
+                "caption", conditional.getCaption().script,
                 "content", conditional.getMarkup().script))
             .collect(Collectors.toList())),
+        Pair.of("caption", caption.script),
         Pair.of("content", content.script),
         Pair.of("children", children.script),
         Pair.of("name", name),
-        Pair.of("number", number),
+        Pair.of("number", outline.getNumber()),
+        Pair.of("navIdBody", outline.getNavIdBody()),
+        Pair.of("style", styleOf(outline.getKind())),
+        Pair.of("nestingLevel", outline.getNestingLevel()),
+        Pair.of("headingLevel", outline.getHeadingLevel()),
         Pair.of("parameters", parameters));
+  }
+
+  /**
+   * @return how a fragment of the given kind is displayed, as the template receives it: "heading",
+   *         "normal" or "bulleted" for a template line that is displayed itself, and "" for a
+   *         fragment that is not displayed itself (a line that invokes a template, whose templates
+   *         take its place, or a template that holds lines, whose lines take the place of the line
+   *         that invokes it), for which the template writes nothing of its own
+   */
+  protected static String styleOf(final FragmentKind kind) {
+    switch (kind) {
+      case HEADING:
+        return "heading";
+      case NORMAL:
+        return "normal";
+      case BULLETED:
+        return "bulleted";
+      default:
+        return "";
+    }
   }
 
   @Override
@@ -258,14 +343,27 @@ public class XslMarkupGenerator implements MarkupGenerator {
         Pair.of("content", content.script));
   }
 
+  /**
+   * Renders the call of a fragment. The template receives, as plain values, what the call puts
+   * above the fragment: the navigation id prefix it adds, followed by
+   * {@link OutlineAddress#SEPARATOR} (empty when it adds none), and the nesting level and heading
+   * level offsets it adds. The template passes them on, added to those that the calls on the way
+   * passed to the caller.
+   */
   @Override
-  public Markup renderFragmentInvocation(String name, Set<Argument> arguments, TranslatorContext translatorContext) {
-    logger.trace("Rendering fragment invocation with: name={}", name);
+  public Markup renderFragmentInvocation(String name, OutlineOffset offset,
+      Set<Argument> arguments, TranslatorContext translatorContext) {
+    logger.trace("Rendering fragment invocation with: name={}, offset={}", name, offset);
 
+    final String navIdPrefix = offset.getNavIdPrefix();
     return generateMarkup(
         FreemarkerTemplate.FRAGMENT_INVOCATION,
         Pair.of("name", name),
-        Pair.of("parameters", arguments));
+        Pair.of("parameters", arguments),
+        Pair.of("navIdPrefix",
+            navIdPrefix.isEmpty() ? "" : navIdPrefix + OutlineAddress.SEPARATOR),
+        Pair.of("nestingLevelOffset", offset.getNestingLevelOffset()),
+        Pair.of("headingLevelOffset", offset.getHeadingLevelOffset()));
   }
 
   @Override

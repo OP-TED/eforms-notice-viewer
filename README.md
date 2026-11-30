@@ -16,7 +16,7 @@ In this README, you will find information on how to build and use the eForms Not
 
 To build the eForms Notice Viewer, you will need the following:
 
-* Java 11 or higher
+* Java 21 or higher
 * Apache Maven 3.8 or later (other versions probably work, but they have not been tested)
 
 
@@ -62,7 +62,7 @@ In order to be able to use \'xxx-SNAPSHOT\'[^1] versions of dependencies or of t
 
 Before using this application, please make sure that you have the following requirements installed:
 
-* Java 11 or higher
+* Java 21 or higher
 
 ### Command line
 
@@ -77,6 +77,7 @@ The available OPTIONS are:
 - `-f` or `--force`: Forces re-building of XSL by clearing any cached content.
 - `-h` or `--help`: Shows a help message and exits.
 - `-i` or `--viewId`: Identifier of the view template to use. If omitted, the default template for the notice subtype indicated in the XML notice is used.
+- `-o` or `--format`: Output format: `html` (the default), `pdf`, or both, comma-separated (`--format=html,pdf`). The HTML file is written to `build/output-html`, the PDF file to `build/output-pdf`. PDF output needs a notice of SDK 2 or later.
 - `-p` or `--profile`: Enables profiling. Specify `xslt`, `efx`, or `all`. Values can be comma-separated, for example `--profile=xslt,efx`; `--profile=all` enables both profilers.
 - `-r` or `--sdkRoot`: SDK resources root folder.
 - `-s` or `--snapshots`: Allows downloading SNAPSHOT SDK versions instead of stable releases.
