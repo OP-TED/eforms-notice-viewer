@@ -37,6 +37,9 @@
   <#-- The translations compile-time parameter contains a sequence of calls to fn:doc(), which will effectivelly load all labels. -->
   <xsl:variable name="labels" select="${translations}"/>
 
+  <#-- The labels are found through an index on their keys. -->
+  <#include "../common/label_index.ftl">
+
   <#-- Insert the user-defined variable declarations -->
   <#if globals?has_content>
     <#list globals as markup>
@@ -121,7 +124,7 @@
             <div class="button main-tab active">Main</div>
           </div>
           <div class="tab-content summary-content">
-            <div class="summary-inner">
+            <div class="summary-inner summary">
               <#list summary as markup>
                   ${markup}
               </#list>
@@ -130,14 +133,14 @@
           <div class="tab-content main-content active">
             <div class="nav">
               <div class="nav-collapse-btn collapse-btn button">&#9776;</div>
-              <div class="nav-content">
+              <div class="nav-content navigation">
               <#list navigation as markup>
                   ${markup}
               </#list>
               </div>
             </div>
             <div class="resizer"></div>
-            <div class="body">
+            <div class="body main">
             <#list body as markup>
                 ${markup}
             </#list>

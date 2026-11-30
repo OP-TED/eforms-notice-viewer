@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.Enumeration;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -42,7 +44,7 @@ import picocli.CommandLine.Spec;
         "█▌▙▖▛▌▛▘▛▛▌▛▘  ▛▖▌▛▌▜▘▌▛▘█▌  ▌▌▌█▌▌▌▌█▌▛▘",
         "▙▖▌ ▙▌▌ ▌▌▌▄▌  ▌▝▌▙▌▐▖▌▙▖▙▖  ▚▘▌▙▖▚▚▘▙▖▌ ",
         "                                         ",
-        "Converts eForms XML notices to HTML using SDK templates and translations.",
+        "Converts eForms XML notices to HTML or PDF using SDK templates and translations.",
         "Automatically downloads required SDK versions from Maven Central.",
         ""
     },
@@ -50,12 +52,14 @@ import picocli.CommandLine.Spec;
 public class CliCommand implements Callable<Integer> {
   private static final Logger logger = LoggerFactory.getLogger(CliCommand.class);
 
+  private static final Set<String> FORMATS = Set.of("html", "pdf");
+
   @Spec
   CommandSpec spec; // injected by picocli
 
   private String language;
 
-  @Parameters(index = "1", description = "Path to the eForms notice XML file to convert to HTML.")
+  @Parameters(index = "1", description = "Path to the eForms notice XML file to convert.")
   private Path noticeXmlPath;
 
   @Option(names = {"-i", "--viewId"}, description = "Override notice subtype with specific view ID (e.g., 'summary').")
@@ -77,6 +81,11 @@ public class CliCommand implements Callable<Integer> {
       description = "Allow downloading SNAPSHOT SDK versions instead of stable releases.")
   private boolean allowSnapshots;
 
+  @Option(names = {"-o", "--format"},
+      description = "Output format: html, pdf, or both comma-separated (html,pdf). PDF needs a "
+          + "notice of SDK 2 or later. Default: html.")
+  private String format = "html";
+
   @Option(names = {"-t", "--templatesRoot"}, description = "Override directory for Freemarker templates (default: './templates').")
   void setTemplatesRoot(String templatesRoot) {
     System.setProperty(NoticeViewerConstants.TEMPLATES_ROOT_DIR_PROPERTY, templatesRoot);
@@ -91,6 +100,26 @@ public class CliCommand implements Callable<Integer> {
               language));
     }
     this.language = language;
+  }
+
+  /**
+   * Parse the output formats: html, pdf, or both.
+   */
+  private Set<String> getFormats() {
+    final Set<String> formats = new LinkedHashSet<>();
+    for (String value : StringUtils.split(StringUtils.defaultString(format), ',')) {
+      final String name = value.trim().toLowerCase(Locale.ROOT);
+      if (!FORMATS.contains(name)) {
+        throw new ParameterException(spec.commandLine(), MessageFormat.format(
+            "Format: expecting html, pdf or html,pdf, but found ''{0}''", format));
+      }
+      formats.add(name);
+    }
+    if (formats.isEmpty()) {
+      throw new ParameterException(spec.commandLine(),
+          "Format: expecting html, pdf or html,pdf");
+    }
+    return formats;
   }
 
   /**
@@ -120,6 +149,7 @@ public class CliCommand implements Callable<Integer> {
   public Integer call()
       throws IOException, SAXException, ParserConfigurationException, InstantiationException,
       URISyntaxException, TransformerException, XPathExpressionException {
+    final Set<String> formats = getFormats();
     Validate.notNull(noticeXmlPath, "Undefined notice XML path");
     if (!Files.isRegularFile(noticeXmlPath)) {
       throw new FileNotFoundException(noticeXmlPath.toString());
@@ -140,24 +170,35 @@ public class CliCommand implements Callable<Integer> {
     logger.info("Parsed notice document, detected SDK version {} and subtype {}", 
         notice.getEformsSdkVersion(), notice.getNoticeSubType());
     
-    try {
-      final Set<ProfilerConfig> profilerConfig = getProfilerConfig();
-      final Path htmlPath =
-          NoticeViewer.Builder
-              .create()
-              .withXsltProfiler(ProfilerConfig.isXsltProfilerEnabled(profilerConfig))
-              .withEfxProfiler(ProfilerConfig.isEfxProfilerEnabled(profilerConfig))
-              .withAllowSnapshots(allowSnapshots)
-              .withUriResolver(new TranslationUriResolver(notice.getEformsSdkVersion(), sdkRoot))
-              .build()
-              .generateHtmlFile(language, viewId, notice, null, sdkRoot,
-                  NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS.getDecimalFormat(),
-                  forceBuild);
-      
-      logger.info("Created HTML file: {}", htmlPath);
-    } catch (Exception e) {
-      logger.error("Failed to generate HTML file", e);
-      throw e;
+    final Set<ProfilerConfig> profilerConfig = getProfilerConfig();
+    final NoticeViewer viewer = NoticeViewer.Builder
+        .create()
+        .withXsltProfiler(ProfilerConfig.isXsltProfilerEnabled(profilerConfig))
+        .withEfxProfiler(ProfilerConfig.isEfxProfilerEnabled(profilerConfig))
+        .withAllowSnapshots(allowSnapshots)
+        .withUriResolver(new TranslationUriResolver(notice.getEformsSdkVersion(), sdkRoot))
+        .build();
+
+    // Each format is generated on its own: with html,pdf, the HTML file is kept when the PDF fails.
+    if (formats.contains("html")) {
+      try {
+        final Path htmlPath = viewer.generateHtmlFile(language, viewId, notice, null, sdkRoot,
+            NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS.getDecimalFormat(), forceBuild);
+        logger.info("Created HTML file: {}", htmlPath);
+      } catch (Exception e) {
+        logger.error("Failed to generate HTML file", e);
+        throw e;
+      }
+    }
+    if (formats.contains("pdf")) {
+      try {
+        final Path pdfPath = viewer.generatePdfFile(language, viewId, notice, null, sdkRoot,
+            NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS.getDecimalFormat(), forceBuild);
+        logger.info("Created PDF file: {}", pdfPath);
+      } catch (Exception e) {
+        logger.error("Failed to generate PDF file", e);
+        throw e;
+      }
     }
 
     return 0;

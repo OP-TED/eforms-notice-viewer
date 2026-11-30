@@ -2,6 +2,7 @@
     Available variables:
     - translations: The available translations
     - globals: A list of variable and function declarations already rendered in XSLT.
+    - header: The header of the notice (see header.ftl), or nothing when the view template has no header section.
     - body: The main content
     - templates: A list of XSL templates to be added to the XSLT stylesheet.
     - decimalSeparator: The decimal separator to be used in the output
@@ -36,6 +37,14 @@
 
   <#-- The translations compile-time parameter contains a sequence of calls to fn:doc(), which will effectivelly load all labels. -->
   <xsl:variable name="labels" select="${translations}"/>
+
+  <#-- The labels are found through an index on their keys. -->
+  <#include "../common/label_index.ftl">
+
+  <#-- What the calls at the top of a section pass on: no navigation id prefix and offsets 0 (see fragment_definition.ftl). -->
+  <xsl:variable name="__navIdPrefix" select="''"/>
+  <xsl:variable name="__nestingLevelOffset" select="0"/>
+  <xsl:variable name="__headingLevelOffset" select="0"/>
 
   <#-- Insert the user-defined variable declarations -->
   <#if globals?has_content>
@@ -93,14 +102,29 @@
     <xsl:sequence select="(for $language in $PREFERRED_LANGUAGES return $ref[./@languageID=$language], $ref)[1]/normalize-space(text())"/>
   </xsl:function>
 
+  <#--
+    The header of the notice is rendered first, into a document, also when the view template has no header section.
+    The title of the notice in it, when the view template displays one, is the title of the page; the rest of it is
+    shown above the tabs. Its variable has a name that starts with "__", which cannot be declared in EFX, so that it
+    cannot hide a variable of the view template from the lines displayed after it.
+  -->
   <xsl:template match="/">
+    <xsl:variable name="__header" as="document-node()">
+      <xsl:document>
+        ${header}
+      </xsl:document>
+    </xsl:variable>
     <html>
       <head>
+        <xsl:if test="$__header/header/div[@class = 'title']">
+          <title><xsl:value-of select="normalize-space($__header/header/div[@class = 'title'])"/></title>
+        </xsl:if>
         <style>
           <#include "style.css">
         </style>
       </head>
       <body>
+        <xsl:apply-templates select="$__header" mode="header"/>
         <#if summary?has_content>
         <div class="tabs">
           <div class="tab-buttons">
@@ -108,10 +132,13 @@
             <div class="button main-tab active">Main</div>
           </div>
           <div class="tab-content summary-content">
-            <div class="summary-inner">
+            <div class="summary-inner summary">
+              <xsl:variable name="summary">
               <#list summary as markup>
                   ${markup}
               </#list>
+              </xsl:variable>
+              <xsl:apply-templates select="$summary" mode="summary"/>
             </div>
           </div>
           <div class="tab-content main-content active">
@@ -119,7 +146,9 @@
           </div>
         </div>
         <#else>
-        <xsl:call-template name="main-content"/>
+        <div class="panels">
+          <xsl:call-template name="main-content"/>
+        </div>
         </#if>
         <script>
           <![CDATA[
@@ -130,24 +159,35 @@
     </html>
   </xsl:template>
 
+  <#-- Above the tabs, the header shows everything but the title of the notice, which is the title of the page. -->
+  <xsl:mode name="header" on-no-match="shallow-copy"/>
+  <xsl:template match="header/div[@class = 'title']" mode="header"/>
+
   <xsl:template name="main-content">
     <#if navigation?has_content>
     <div class="nav">
       <div class="nav-collapse-btn collapse-btn button">&#9776;</div>
-      <div class="nav-content">
+      <div class="nav-content navigation">
+      <xsl:variable name="navigation">
       <#list navigation as markup>
           ${markup}
       </#list>
+      </xsl:variable>
+      <xsl:apply-templates select="$navigation" mode="navigation"/>
       </div>
     </div>
     <div class="resizer"></div>
     </#if>
-    <div class="body<#if !navigation?has_content> no-nav</#if>">
+    <div class="body main<#if !navigation?has_content> no-nav</#if>">
     <#list body as markup>
         ${markup}
     </#list>
     </div>
   </xsl:template>
+
+  <#if summary?has_content || navigation?has_content>
+  <#include "../common/section_roles.ftl">
+  </#if>
 
   <#-- The templates are called by the markup inserted in the body above. -->
   <#list templates as template>

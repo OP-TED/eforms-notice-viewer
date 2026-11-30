@@ -1,6 +1,7 @@
 package eu.europa.ted.eforms.viewer;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +24,7 @@ import eu.europa.ted.eforms.NoticeDocument;
 import eu.europa.ted.eforms.sdk.SdkVersion;
 import eu.europa.ted.eforms.viewer.generator.HtmlGenerator;
 import eu.europa.ted.eforms.viewer.generator.JsonGenerator;
+import eu.europa.ted.eforms.viewer.generator.PdfGenerator;
 import eu.europa.ted.eforms.viewer.generator.XslGenerator;
 import eu.europa.ted.efx.EfxTranslatorOptions;
 import eu.europa.ted.efx.interfaces.TranslatorOptions;
@@ -38,18 +40,24 @@ public class NoticeViewer {
   private final boolean enableEfxProfiler;
   private final URIResolver uriResolver;
   private final boolean allowSnapshots;
+  private final boolean pdfSummary;
+  private final boolean pdfTableOfContents;
 
-  private NoticeViewer(final Charset charset, final boolean enableXslProfiler, final boolean enableEfxProfiler,
-      final URIResolver uriResolver, final boolean allowSnapshots) {
+  private NoticeViewer(final Charset charset, final boolean enableXslProfiler,
+      final boolean enableEfxProfiler, final URIResolver uriResolver, final boolean allowSnapshots,
+      final boolean pdfSummary, final boolean pdfTableOfContents) {
     this.charset = ObjectUtils.defaultIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
     this.enableXslProfiler = enableXslProfiler;
     this.enableEfxProfiler = enableEfxProfiler;
     this.uriResolver = uriResolver;
     this.allowSnapshots = allowSnapshots;
+    this.pdfSummary = pdfSummary;
+    this.pdfTableOfContents = pdfTableOfContents;
   }
 
   private NoticeViewer(Builder builder) {
-    this(builder.charset, builder.enableXslProfiler, builder.enableEfxProfiler, builder.uriResolver, builder.allowSnapshots);
+    this(builder.charset, builder.enableXslProfiler, builder.enableEfxProfiler, builder.uriResolver,
+        builder.allowSnapshots, builder.pdfSummary, builder.pdfTableOfContents);
   }
 
   /**
@@ -233,6 +241,154 @@ public class NoticeViewer {
   }
 
   /**
+   * Prints a notice as a PDF file. The XSL transformation is generated internally from the SDK
+   * files, as for {@link #generateHtmlFile(String, String, NoticeDocument, Path, Path, DecimalFormat,
+   * boolean)}, with the templates made for the PDF. PDF output needs a notice of SDK 2 or later.
+   *
+   * @param language The language as a two letter code. If set, it will be used as the primary
+   *        language for the translation
+   * @param viewId An optional SDK view id; if not given, the notice subtype of the notice is used
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param outputFile The path of the PDF file, or null for build/output-pdf/{viewId}-{language}.pdf
+   * @param sdkRoot Path of the root SDK directory
+   * @param symbols The {@link DecimalFormat} to use for the translation
+   * @param forceBuild If true, forces the re-creation of XSL (re-creates cache entries)
+   * @return The path of the PDF file
+   * @throws IOException when the XML/XSL contents cannot be loaded or the PDF cannot be written
+   * @throws TransformerException when the XSL transformation or the layout of the pages fails
+   * @throws XPathExpressionException when an error occurs while extracting language information
+   *         from the notice document
+   */
+  public Path generatePdfFile(final String language, String viewId, final NoticeDocument notice,
+      final Path outputFile, final Path sdkRoot, final DecimalFormat symbols, boolean forceBuild)
+      throws IOException, TransformerException, XPathExpressionException {
+    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    final String xslContents = generatePdfXsl(language, viewId, notice, sdkRoot, symbols, forceBuild);
+    return generatePdfFile(language, viewId, notice, xslContents, outputFile);
+  }
+
+  /**
+   * Prints a notice as a PDF file, with an XSL transformation made for the PDF (see
+   * {@link #generatePdfXsl}). The file is written only when the PDF is complete.
+   *
+   * @param language The language as a two letter code
+   * @param viewId The view ID corresponding to the XSL template
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param xslContents The XSL transformation made for the PDF
+   * @param outputFile The path of the PDF file, or null for build/output-pdf/{viewId}-{language}.pdf
+   * @return The path of the PDF file
+   * @throws IOException when the PDF cannot be written
+   * @throws TransformerException when the XSL transformation or the layout of the pages fails
+   */
+  public Path generatePdfFile(final String language, final String viewId,
+      final NoticeDocument notice, final String xslContents, final Path outputFile)
+      throws IOException, TransformerException {
+    Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
+    logger.info("Printing notice XML as PDF");
+    return createPdfGenerator().generateFile(language, viewId, notice.getXmlContents(),
+        xslContents, outputFile);
+  }
+
+  /**
+   * Prints a notice as a PDF, in memory. The XSL transformation is generated internally from the
+   * SDK files. PDF output needs a notice of SDK 2 or later.
+   *
+   * @param language The language as a two letter code. If set, it will be used as the primary
+   *        language for the translation
+   * @param viewId An optional SDK view id; if not given, the notice subtype of the notice is used
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param sdkRoot Path of the root SDK directory
+   * @param symbols The {@link DecimalFormat} to use for the translation
+   * @param forceBuild If true, forces the re-creation of XSL (re-creates cache entries)
+   * @return The PDF
+   * @throws IOException when the XML/XSL contents cannot be loaded
+   * @throws TransformerException when the XSL transformation or the layout of the pages fails
+   * @throws XPathExpressionException when an error occurs while extracting language information
+   *         from the notice document
+   */
+  public byte[] generatePdfBytes(final String language, String viewId, final NoticeDocument notice,
+      final Path sdkRoot, final DecimalFormat symbols, boolean forceBuild)
+      throws IOException, TransformerException, XPathExpressionException {
+    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    final String xslContents = generatePdfXsl(language, viewId, notice, sdkRoot, symbols, forceBuild);
+    return generatePdfBytes(language, viewId, notice, xslContents);
+  }
+
+  /**
+   * Prints a notice as a PDF, in memory, with an XSL transformation made for the PDF (see
+   * {@link #generatePdfXsl}).
+   *
+   * @param language The language as a two letter code
+   * @param viewId The view ID corresponding to the XSL template
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param xslContents The XSL transformation made for the PDF
+   * @return The PDF
+   * @throws IOException when the PDF cannot be written
+   * @throws TransformerException when the XSL transformation or the layout of the pages fails
+   */
+  public byte[] generatePdfBytes(final String language, final String viewId,
+      final NoticeDocument notice, final String xslContents)
+      throws IOException, TransformerException {
+    Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
+    return createPdfGenerator().generateBytes(language, viewId, notice.getXmlContents(),
+        xslContents);
+  }
+
+  /**
+   * Prints a notice as a PDF, to a stream, with an XSL transformation made for the PDF (see
+   * {@link #generatePdfXsl}). The PDF is written to the stream once it is complete: when an exception
+   * is thrown, nothing has been written. The stream is not closed.
+   *
+   * @param language The language as a two letter code
+   * @param viewId The view ID corresponding to the XSL template
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param xslContents The XSL transformation made for the PDF
+   * @param output The stream that receives the PDF
+   * @throws IOException when the notice cannot be read
+   * @throws TransformerException when the XSL transformation or the layout of the pages fails
+   */
+  public void writePdf(final String language, final String viewId, final NoticeDocument notice,
+      final String xslContents, final OutputStream output)
+      throws IOException, TransformerException {
+    Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
+    createPdfGenerator().generate(language, viewId, notice.getXmlContents(), xslContents, output);
+  }
+
+  /**
+   * Generates the XSL transformation that prints a notice of a view as a PDF. It does not depend on
+   * the notice itself, only on its SDK version, its languages and the view: an application can
+   * generate it once and keep it, as for HTML. PDF output needs a notice of SDK 2 or later.
+   *
+   * @param language The language as a two letter code. If set, it will be used as the primary
+   *        language for the translation
+   * @param viewId An optional SDK view id; if not given, the notice subtype of the notice is used
+   * @param notice A {@link NoticeDocument} object containing the notice's XML contents and metadata
+   * @param sdkRoot Path of the root SDK directory
+   * @param symbols The {@link DecimalFormat} to use for the translation
+   * @param forceBuild If true, forces the re-creation of XSL (re-creates cache entries)
+   * @return The XSL transformation, as a string
+   * @throws XPathExpressionException when an error occurs while extracting language information
+   *         from the notice document
+   */
+  public String generatePdfXsl(final String language, String viewId, final NoticeDocument notice,
+      final Path sdkRoot, final DecimalFormat symbols, boolean forceBuild)
+      throws XPathExpressionException {
+    Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
+
+    final String sdkVersion = notice.getEformsSdkVersion();
+    if (Integer.parseInt(new SdkVersion(sdkVersion).getMajor()) < 2) {
+      throw new UnsupportedOperationException(MessageFormat.format(
+          "PDF output needs a notice of SDK 2 or later; this notice is of SDK {0}", sdkVersion));
+    }
+    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+
+    final Path efxPath = getEfxPath(sdkVersion, viewId, sdkRoot);
+    logger.debug("Starting XSL generation for PDF using the EFX template at [{}]", efxPath);
+    return createXslGenerator(sdkRoot).generateString(sdkVersion, efxPath, XslGenerator.PDF,
+        getTranslatorOptions(notice, language, symbols), forceBuild);
+  }
+
+  /**
    * Resolves the path of the EFX template for a view.
    *
    * @param sdkVersionStr The target SDK version
@@ -336,6 +492,16 @@ public class NoticeViewer {
         .withUriResolver(uriResolver)
         .build();
   }
+  private PdfGenerator createPdfGenerator() {
+    return PdfGenerator.Builder
+        .create()
+        .withCharset(charset)
+        .withUriResolver(uriResolver)
+        .withSummary(pdfSummary)
+        .withTableOfContents(pdfTableOfContents)
+        .build();
+  }
+
   private JsonGenerator createJsonGenerator() {
     return JsonGenerator.Builder
         .create()
@@ -358,6 +524,8 @@ public class NoticeViewer {
     private boolean enableEfxProfiler;
     private URIResolver uriResolver;
     private boolean allowSnapshots;
+    private boolean pdfSummary = true;
+    private boolean pdfTableOfContents = true;
 
     /**
      * Creates a new Builder instance.
@@ -425,6 +593,28 @@ public class NoticeViewer {
       return this;
     }
     
+    /**
+     * Shows or leaves out the summary section of the view template in the PDF.
+     *
+     * @param showSummary If true (the default), the PDF shows the summary
+     * @return A {@link Builder} instance
+     */
+    public Builder withPdfSummary(final boolean showSummary) {
+      this.pdfSummary = showSummary;
+      return this;
+    }
+
+    /**
+     * Shows or leaves out the table of contents in the PDF.
+     *
+     * @param showTableOfContents If true (the default), the PDF shows a table of contents
+     * @return A {@link Builder} instance
+     */
+    public Builder withPdfTableOfContents(final boolean showTableOfContents) {
+      this.pdfTableOfContents = showTableOfContents;
+      return this;
+    }
+
     /**
      * Builds and returns a configured NoticeViewer instance.
      * 

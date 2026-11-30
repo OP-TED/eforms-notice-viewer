@@ -77,6 +77,7 @@ The available OPTIONS are:
 - `-f` or `--force`: Forces re-building of XSL by clearing any cached content.
 - `-h` or `--help`: Shows a help message and exits.
 - `-i` or `--viewId`: Identifier of the view template to use. If omitted, the default template for the notice subtype indicated in the XML notice is used.
+- `-o` or `--format`: Output format: `html` (the default), `pdf`, or both, comma-separated (`--format=html,pdf`). The HTML file is written to `build/output-html`, the PDF file to `build/output-pdf`. PDF output needs a notice of SDK 2 or later.
 - `-p` or `--profile`: Enables profiling. Specify `xslt`, `efx`, or `all`. Values can be comma-separated, for example `--profile=xslt,efx`; `--profile=all` enables both profilers.
 - `-r` or `--sdkRoot`: SDK resources root folder.
 - `-s` or `--snapshots`: Allows downloading SNAPSHOT SDK versions instead of stable releases.

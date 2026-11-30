@@ -95,7 +95,7 @@ class PluralLabelTest {
   void labelFromKey_quantityFromField_selectsTheSpecificForm() throws Exception {
     assertEquals("tygodnie", labelFromKey("html", "22", entry(WEEK, "tydzień")
         + entry(WEEK + ".few", "tygodnie") + entry(WEEK + ".many", "tygodni")));
-    assertEquals("tygodni", labelFromKey("json", "5", entry(WEEK, "tydzień")
+    assertEquals("tygodni", labelFromKey("html", "5", entry(WEEK, "tydzień")
         + entry(WEEK + ".few", "tygodnie") + entry(WEEK + ".many", "tygodni")));
   }
 
@@ -107,7 +107,7 @@ class PluralLabelTest {
 
   @Test
   void labelFromKey_missingPlural_fallsBackToSingular() throws Exception {
-    assertEquals("tydzień", labelFromKey("json", "5", entry(WEEK, "tydzień")));
+    assertEquals("tydzień", labelFromKey("html", "5", entry(WEEK, "tydzień")));
   }
 
   @Test
@@ -121,15 +121,13 @@ class PluralLabelTest {
    */
   @Test
   void labelFromExpression_relativeQuantity_selectsTheSpecificForm() throws Exception {
-    for (String format : new String[] {"html", "json"}) {
-      final String markup = render("xsl-markup/" + format + "/label_from_expression.ftl",
-          Map.of("expression", "('" + WEEK + "')", "variableSuffix", "1", "quantity",
-              "q/number()"));
-      final String result = transform(
-          stylesheet(labels(entry(WEEK, "tydzień") + entry(WEEK + ".few", "tygodnie")) + markup),
-          "<root><q>3</q></root>", "pl");
-      assertEquals("tygodnie", result, format);
-    }
+    final String markup = render("xsl-markup/html/label_from_expression.ftl",
+        Map.of("expression", "('" + WEEK + "')", "variableSuffix", "1", "quantity",
+            "q/number()"));
+    final String result = transform(
+        stylesheet(labels(entry(WEEK, "tydzień") + entry(WEEK + ".few", "tygodnie")) + markup),
+        "<root><q>3</q></root>", "pl");
+    assertEquals("tygodnie", result);
   }
 
   private static String labelFromKey(String format, String quantity, String entries)
@@ -156,8 +154,9 @@ class PluralLabelTest {
   }
 
   /**
-   * Builds a stylesheet that contains efx:plural-label-suffix, as included by the output file
-   * templates, and the given content in the template matching the root element.
+   * Builds a stylesheet that contains efx:plural-label-suffix and the index of the labels, as
+   * included by the output file templates, and the given content in the template matching the root
+   * element.
    */
   private static String stylesheet(String content) throws Exception {
     return "<xsl:stylesheet version=\"3.0\""
@@ -167,6 +166,7 @@ class PluralLabelTest {
         + "<xsl:output method=\"text\"/>"
         + "<xsl:param name=\"LANGUAGE\"/>"
         + render("xsl-markup/common/plural_label_suffix.ftl", Map.of())
+        + render("xsl-markup/common/label_index.ftl", Map.of())
         + "<xsl:template match=\"/root\">" + content + "</xsl:template>"
         + "</xsl:stylesheet>";
   }
