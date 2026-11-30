@@ -628,6 +628,35 @@ a:hover {
     display: none;
 }
 
+/* The number of a heading hangs in a column at the left edge, as in the PDF and on the TED website: the column of a
+   heading level is as wide as the widest number of that level in the notice, with two spaces after it (the custom
+   property --number-column, which the stylesheet writes on each heading, see output_file.ftl), and the number is
+   aligned to its right. The text of the heading, and the lines under it, start after that column, so that they start
+   at the same place under all the headings of a level. A heading nested in another one, or in a line, starts at the
+   left edge again (output_file.ftl moves it back). Only the main area of an EFX 2 notice has these columns (class
+   "number-columns"). */
+.main.number-columns section.heading > .line-text {
+    padding-left: var(--number-column);
+}
+
+.main.number-columns section.heading > .line-text > .number {
+    display: inline-block;
+    box-sizing: border-box;
+    width: var(--number-column);
+    margin-left: calc(-1 * var(--number-column));
+    padding-right: 0.278em;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.main.number-columns section.heading > section.normal {
+    padding-left: var(--number-column);
+}
+
+.main.number-columns section.heading > section.bulleted {
+    margin-left: calc(var(--number-column) + 1.25rem);
+}
+
 /* A heading at level 1 has a gray-20 rule under its own text (its "line-text"), before the lines nested in it. */
 .main section.heading-1 > .line-text {
     display: block;
