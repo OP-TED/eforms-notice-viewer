@@ -45,7 +45,7 @@ public class JsonGenerator {
 
   public JsonGenerator(final Charset charset, final URIResolver uriResolver,
       final boolean profileXslt) {
-    this.charset = ObjectUtils.defaultIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
+    this.charset = ObjectUtils.getIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
     this.profileXslt = profileXslt;
     this.uriResolver = uriResolver;
   }
@@ -100,7 +100,7 @@ public class JsonGenerator {
     Validate.notBlank(xslContents, MSG_INVALID_XSL_CONTENTS);
 
     final Path htmlPath =
-        ObjectUtils.defaultIfNull(outputFile, NoticeViewerConstants.OUTPUT_FOLDER_HTML
+        ObjectUtils.getIfNull(outputFile, NoticeViewerConstants.OUTPUT_FOLDER_HTML
             .resolve(MessageFormat.format("{0}-{1}.html", viewId, language)));
 
     logger.debug("Writing HTML for view ID [{}] to file [{}]", viewId, htmlPath);
