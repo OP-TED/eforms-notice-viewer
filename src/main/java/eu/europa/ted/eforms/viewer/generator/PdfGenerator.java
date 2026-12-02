@@ -137,7 +137,7 @@ public class PdfGenerator {
    */
   public PdfGenerator(final Charset charset, final URIResolver uriResolver,
       final boolean showSummary, final boolean showTableOfContents) {
-    this.charset = ObjectUtils.defaultIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
+    this.charset = ObjectUtils.getIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
     this.uriResolver = uriResolver;
     this.showSummary = showSummary;
     this.showTableOfContents = showTableOfContents;
@@ -186,7 +186,7 @@ public class PdfGenerator {
    */
   public Path generateFile(final String language, final String viewId, final String xmlContents,
       final String xslContents, final Path outputFile) throws IOException, TransformerException {
-    final Path pdfPath = ObjectUtils.defaultIfNull(outputFile,
+    final Path pdfPath = ObjectUtils.getIfNull(outputFile,
         NoticeViewerConstants.OUTPUT_FOLDER_PDF
             .resolve(MessageFormat.format("{0}-{1}.pdf", viewId, language)))
         .toAbsolutePath();
