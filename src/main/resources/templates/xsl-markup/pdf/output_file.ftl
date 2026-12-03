@@ -951,6 +951,15 @@
     </fo:inline>
   </xsl:template>
 
+  <#-- The label "undisclosed" that replaces a masked value (see withholdable.ftl): in a box, as on the HTML page, in
+       the style of a neutral badge of the TED design system (gray-75 bold on gray-10). -->
+  <xsl:template match="l:undisclosed" mode="inline">
+    <fo:inline background-color="#eeeeee" color="#666666" font-weight="bold" font-size="0.875em"
+        padding-start="3pt" padding-end="3pt" padding-before="1pt" padding-after="1pt">
+      <xsl:apply-templates mode="inline"/>
+    </fo:inline>
+  </xsl:template>
+
   <#-- A link inside a link: a value that is a link because of its field type (see value_of.ftl), in the text of a link
        that the template asks for (see hyperlink.ftl). The link that the template asks for wins: the value is text only. -->
   <xsl:template match="l:link[ancestor::l:link]" mode="inline">

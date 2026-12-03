@@ -15,6 +15,7 @@ import eu.europa.ted.efx.model.expressions.Expression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
 import eu.europa.ted.efx.model.templates.Markup;
@@ -96,6 +97,17 @@ public class XslMarkupGeneratorForPdf extends XslMarkupGenerator {
     return generateMarkup(FreemarkerTemplate.VALUE_OF_PDF,
         Pair.of("expression", valueReference.getScript()),
         Pair.of("type", fieldTypeName(fieldType)));
+  }
+
+  /** As on the HTML page, with the label marked for the box that output_file.ftl prints it in. */
+  @Override
+  public Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy,
+      final TranslatorContext translatorContext) {
+    return generateMarkup(FreemarkerTemplate.WITHHOLDABLE_PDF,
+        Pair.of("value", value.script),
+        Pair.of("masked", privacy.isMasked().getScript()),
+        Pair.of("label", this.renderLabelFromKey(
+            new StringExpression("'" + UNDISCLOSED_LABEL_KEY + "'"), translatorContext).script));
   }
 
   @Override
