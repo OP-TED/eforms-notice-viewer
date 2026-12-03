@@ -24,7 +24,8 @@ import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import eu.europa.ted.eforms.viewer.NoticeViewerConstants;
 import net.sf.saxon.lib.FeatureKeys;
@@ -169,8 +170,13 @@ public class JsonGenerator {
 
       final String json = outputStream.toString(charset);
 
-      // Ensure the JSON can be parsed.
-      new ObjectMapper().readTree(json);
+      // Ensure the JSON can be parsed. Jackson 3 reports a parsing failure with an unchecked
+      // exception, which is turned back into the IOException that this method declares.
+      try {
+        new ObjectMapper().readTree(json);
+      } catch (JacksonException e) {
+        throw new IOException("The generated JSON cannot be parsed", e);
+      }
 
       logger.info("Finished generating JSON as string for language [{}] and view ID [{}]", language,
           viewId);
