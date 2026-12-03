@@ -82,38 +82,6 @@ class FieldTypeRenderingTest {
   }
 
   @Test
-  void testAnEmailAddressInALinkOfTheTemplate_IsTextInThatLink() throws Exception {
-    final Element body = render("BT-506-Organization-Company",
-        "$value@{concat('mailto:', BT-506-Organization-Company)}", notice());
-    assertEquals(EMAILS.stream().map(email -> "mailto:" + email).collect(Collectors.toList()), hrefs(body));
-    assertEquals(0, body.select("a a").size(), body.outerHtml());
-  }
-
-  @Test
-  void testWebAddressesInALinkOfTheTemplate_AreTextInThatLink() throws Exception {
-    final Element body =
-        render("ND-Root", "${BT-505-Organization-Company}@{'https://example.com/'}", notice());
-    assertEquals(List.of("https://example.com/"), hrefs(body));
-    assertEquals(String.join(", ", WEB_ADDRESSES), body.selectFirst("a").text());
-  }
-
-  @Test
-  void testWebAddressesInANavigationEntry_AreTextInItsLink() throws Exception {
-    final Element body = renderViewTemplate(String.join("\n",
-        "1 WITH ND-Root DISPLAY Web ${BT-505-Organization-Company};",
-        "--- NAVIGATION ---",
-        "1 WITH ND-Root DISPLAY Web ${BT-505-Organization-Company};",
-        ""), notice());
-    final Element navigation = body.selectFirst(".navigation");
-    assertEquals(1, navigation.select("a[href^=#]").size(), navigation.outerHtml());
-    assertEquals(List.of(), navigation.select("a[href^=http]").eachAttr("href"));
-    assertTrue(navigation.selectFirst("a[href^=#]").text().contains("https://www.fin-adm.com"),
-        navigation.outerHtml());
-    // In the main section, the web addresses are links.
-    assertEquals(WEB_ADDRESSES, hrefs(body.selectFirst(".main")));
-  }
-
-  @Test
   void testIdentifiers_AreInTheMonospaceFont() throws Exception {
     final Element value = value(render("ND-Root", "${BT-137-Lot}", notice()));
     assertTrue(value.hasClass("identifier"), value.outerHtml());

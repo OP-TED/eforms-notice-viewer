@@ -262,8 +262,7 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return generateMarkup(
         FreemarkerTemplate.HYPERLINK,
         Pair.of("label", label.script),
-        Pair.of("url", url.getScript()),
-        Pair.of("variableSuffix", String.valueOf(++variableCounter)));
+        Pair.of("url", url.getScript()));
   }
 
   @Override

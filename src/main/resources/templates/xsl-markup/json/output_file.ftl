@@ -40,7 +40,6 @@
 
   <#-- The labels are found through an index on their keys. -->
   <#include "../common/label_index.ftl">
-  <#include "../common/without_links.ftl">
 
   <#-- What the calls at the top of a section pass on: no navigation id prefix and offsets 0 (see fragment_definition.ftl). -->
   <xsl:variable name="__navIdPrefix" select="''"/>
