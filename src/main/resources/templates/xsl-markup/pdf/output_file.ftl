@@ -211,9 +211,10 @@
     <xsl:param name="body" as="document-node()"/>
     <xsl:variable name="title" select="(efx:part-text($header, 'TITLE')[. != ''], efx:part-text($header, 'HEADING'))[1]"/>
     <xsl:variable name="entries" select="efx:toc-entries(if ($has-navigation) then $navigation else (), $body)"/>
-    <#-- With a title block, its heading is the heading of level 1 of the document, and the headings of the notice start
-         at level 2; without it, they start at level 1. -->
+    <#-- When the title block has a heading, it is the heading of level 1 of the document, and the headings of the notice
+         start at level 2; otherwise, they start at level 1. -->
     <xsl:variable name="title-block" select="efx:has-title-block($header)"/>
+    <xsl:variable name="title-heading" select="efx:part-text($header, 'HEADING') != ''"/>
     <xsl:variable name="show-summary" select="$SHOW_SUMMARY and exists($summary/l:line[efx:displays(.)])"/>
     <xsl:variable name="show-toc" select="$SHOW_TOC and exists($entries)"/>
     <#-- A notice published in the Official Journal has a link to its page on the TED website, as the PDFs of the TED
@@ -341,11 +342,11 @@
             <fo:block id="__summary">
               <xsl:call-template name="efx:part-title">
                 <xsl:with-param name="key" select="'auxiliary|text|summary'"/>
-                <xsl:with-param name="title-block" select="$title-block"/>
+                <xsl:with-param name="title-heading" select="$title-heading"/>
               </xsl:call-template>
               <xsl:apply-templates select="$summary/l:line" mode="pdf">
                 <xsl:with-param name="heading-offset" tunnel="yes"
-                    select="(if ($title-block) then 1 else 0) + (if (exists(efx:label('auxiliary|text|summary'))) then 1 else 0)"/>
+                    select="(if ($title-heading) then 1 else 0) + (if (exists(efx:label('auxiliary|text|summary'))) then 1 else 0)"/>
                 <xsl:with-param name="target" select="false()" tunnel="yes"/>
                 <xsl:with-param name="compact" select="true()" tunnel="yes"/>
                 <xsl:with-param name="body" select="$body" tunnel="yes"/>
@@ -357,7 +358,7 @@
               <xsl:if test="$show-summary"><xsl:attribute name="break-before">page</xsl:attribute></xsl:if>
               <xsl:call-template name="efx:part-title">
                 <xsl:with-param name="key" select="'auxiliary|text|table-of-contents'"/>
-                <xsl:with-param name="title-block" select="$title-block"/>
+                <xsl:with-param name="title-heading" select="$title-heading"/>
               </xsl:call-template>
               <xsl:apply-templates select="$entries" mode="toc">
                 <xsl:with-param name="body" select="$body" tunnel="yes"/>
@@ -370,7 +371,7 @@
             </xsl:if>
             <xsl:apply-templates select="$body/l:line" mode="pdf">
               <xsl:with-param name="number-columns" select="efx:number-columns($body)" tunnel="yes"/>
-              <xsl:with-param name="heading-offset" select="if ($title-block) then 1 else 0" tunnel="yes"/>
+              <xsl:with-param name="heading-offset" select="if ($title-heading) then 1 else 0" tunnel="yes"/>
               <xsl:with-param name="target" select="true()" tunnel="yes"/>
               <xsl:with-param name="compact" select="false()" tunnel="yes"/>
               <xsl:with-param name="body" select="$body" tunnel="yes"/>
@@ -392,10 +393,10 @@
        whose label is missing has no title: the key of the label is not printed. -->
   <xsl:template name="efx:part-title">
     <xsl:param name="key" as="xs:string"/>
-    <xsl:param name="title-block" as="xs:boolean"/>
+    <xsl:param name="title-heading" as="xs:boolean"/>
     <xsl:variable name="title" select="efx:label($key)"/>
     <xsl:if test="exists($title)">
-      <fo:block role="H{if ($title-block) then 2 else 1}" font-weight="bold" font-size="21pt" line-height="1.15"
+      <fo:block role="H{if ($title-heading) then 2 else 1}" font-weight="bold" font-size="21pt" line-height="1.15"
           space-after="6pt" border-bottom="0.75pt solid #d8d8d8" padding-bottom="4pt"
           keep-with-next.within-page="always">
         <xsl:value-of select="efx:breakable($title)"/>
@@ -457,19 +458,18 @@
   </xsl:function>
 
   <#--
-    The title block, on the first page, on a grey band as the design system's page header, laid out for print as on
-    the TED website: the first row of facts (the main nature of the contract on the left, the main classification on
-    the right), the heading, the subheading, the other lines of the header section, and the second row of facts (the
-    OJ S issue and the publication date, spread across the band). In the first row, the facts show their values only;
-    in the second row, each fact has its caption above its value: a PDF has no tooltip to show it. The view template
-    declares every part of the header, and the HTML page shows them all; the PDF leaves out the country, the form
-    type and the notice type, which the TED website shows in its heading or not at all, and prints the publication
-    number in the footer of every page instead of in a row. There is a title block only when the header section displays
-    something that it prints: the title of the notice is only a document property.
+    The title block, on the first page, on a grey band as the design system's page header, laid out as the header of
+    the HTML page (see html/header.ftl): on the left, the heading, the subheading and the other lines of the header
+    section; on the right, next to the heading, the OJ S issue number and the publication date, one under the other,
+    each under its caption; under both, set apart, the main nature of the contract in capitals and the notice type in
+    bold, their values only.
+    The heading and the subheading already show the country, the form type, the publication number and the main
+    classification of most notices, so the title block does not repeat these parts; the publication number is in
+    the footer of every page. There is a title block only when the header section displays something that it prints:
+    the title of the notice is only a document property.
   -->
   <#-- The parts that the title block prints with their values only, and those it prints with their captions too. -->
-  <xsl:variable name="efx:value-parts" as="xs:string*" select="('HEADING', 'SUBHEADING', 'MAIN-NATURE',
-      'MAIN-CLASSIFICATION')"/>
+  <xsl:variable name="efx:value-parts" as="xs:string*" select="('HEADING', 'SUBHEADING', 'MAIN-NATURE', 'NOTICE-TYPE')"/>
   <xsl:variable name="efx:fact-parts" as="xs:string*" select="('OJ-ISSUE', 'PUBLICATION-DATE')"/>
 
   <xsl:function name="efx:has-title-block" as="xs:boolean">
@@ -482,31 +482,16 @@
   <xsl:template match="l:header" mode="title-block">
     <xsl:param name="space-after" as="xs:string" select="'18pt'"/>
     <xsl:variable name="header" select="root(.)"/>
-    <#-- The first row shows values only: a fact whose value is empty is left out. -->
-    <xsl:variable name="start" select="('MAIN-NATURE')[efx:part-text($header, .) != '']"/>
-    <xsl:variable name="end" select="('MAIN-CLASSIFICATION')[efx:part-text($header, .) != '']"/>
-    <xsl:variable name="bottom" select="$efx:fact-parts[exists(efx:part-lines($header, .))]"/>
-    <fo:block space-after="{$space-after}" background-color="#f5f5f5" padding="12pt 18pt 18pt 18pt">
-      <xsl:if test="exists(($start, $end))">
-        <fo:table table-layout="fixed" width="100%" font-size="9.75pt" line-height="1.3" letter-spacing="0.3pt" color="#666666"
-            text-transform="uppercase" space-after="6pt">
-          <fo:table-column column-width="proportional-column-width(1)"/>
-          <fo:table-column column-width="proportional-column-width(1)"/>
-          <fo:table-body>
-            <fo:table-row>
-              <fo:table-cell padding-end="9pt"><fo:block><xsl:call-template name="efx:facts"><xsl:with-param name="names" select="$start"/></xsl:call-template></fo:block></fo:table-cell>
-              <fo:table-cell padding-start="9pt"><fo:block text-align="end"><xsl:call-template name="efx:facts"><xsl:with-param name="names" select="$end"/></xsl:call-template></fo:block></fo:table-cell>
-            </fo:table-row>
-          </fo:table-body>
-        </fo:table>
-      </xsl:if>
+    <xsl:variable name="publication" select="$efx:fact-parts[exists(efx:part-lines($header, .))]"/>
+    <#-- The heading, the subheading and the other lines of the header section. -->
+    <xsl:variable name="headings" as="element()*">
       <xsl:if test="efx:part-text($header, 'HEADING') != ''">
         <fo:block font-size="24pt" font-weight="bold" line-height="1.15" role="H1" keep-with-next.within-page="always">
           <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="'HEADING'"/></xsl:call-template>
         </fo:block>
       </xsl:if>
       <xsl:if test="efx:part-text($header, 'SUBHEADING') != ''">
-        <fo:block font-size="12pt" space-before="6pt">
+        <fo:block font-size="12pt" space-before="3pt">
           <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="'SUBHEADING'"/></xsl:call-template>
         </fo:block>
       </xsl:if>
@@ -515,66 +500,59 @@
           <xsl:apply-templates select="l:lines/l:line" mode="header-line"/>
         </fo:block>
       </xsl:if>
-      <xsl:if test="exists($bottom)">
-        <xsl:call-template name="efx:bottom-facts">
-          <xsl:with-param name="names" select="$bottom"/>
-        </xsl:call-template>
+    </xsl:variable>
+    <fo:block space-after="{$space-after}" background-color="#f5f5f5" padding="15pt 18pt 18pt 18pt">
+      <xsl:choose>
+        <#-- With publication facts, a table of two columns: the headings on the left, the facts on the right, 48pt
+             apart from them. -->
+        <xsl:when test="exists($publication)">
+          <fo:table table-layout="fixed" width="100%">
+            <fo:table-column column-width="proportional-column-width(1)"/>
+            <fo:table-column column-width="144pt"/>
+            <fo:table-body>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block><xsl:sequence select="$headings"/></fo:block>
+                </fo:table-cell>
+                <fo:table-cell padding-start="48pt">
+                  <fo:block>
+                    <xsl:for-each select="$publication">
+                      <fo:block text-align="end" line-height="1.3">
+                        <xsl:if test="position() gt 1"><xsl:attribute name="space-before">6pt</xsl:attribute></xsl:if>
+                        <fo:block font-size="9pt" color="#666666"><xsl:value-of select="efx:breakable(efx:part-caption($header, .))"/></fo:block>
+                        <fo:block font-size="10.5pt" font-weight="bold">
+                          <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="."/></xsl:call-template>
+                        </fo:block>
+                      </fo:block>
+                    </xsl:for-each>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:sequence select="$headings"/>
+        </xsl:otherwise>
+      </xsl:choose>
+      <#-- The main nature in capitals, then the notice type in bold: their values only. -->
+      <xsl:if test="efx:part-text($header, 'MAIN-NATURE') != '' or efx:part-text($header, 'NOTICE-TYPE') != ''">
+        <fo:block line-height="1.3">
+          <xsl:if test="exists($publication) or exists($headings)"><xsl:attribute name="space-before">18pt</xsl:attribute></xsl:if>
+          <xsl:if test="efx:part-text($header, 'MAIN-NATURE') != ''">
+            <fo:block font-size="9.75pt" letter-spacing="0.3pt" text-transform="uppercase" color="#666666">
+              <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="'MAIN-NATURE'"/></xsl:call-template>
+            </fo:block>
+          </xsl:if>
+          <xsl:if test="efx:part-text($header, 'NOTICE-TYPE') != ''">
+            <fo:block font-size="10.5pt" font-weight="bold" space-before="2pt">
+              <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="'NOTICE-TYPE'"/></xsl:call-template>
+            </fo:block>
+          </xsl:if>
+        </fo:block>
       </xsl:if>
     </fo:block>
   </xsl:template>
-
-  <#--
-    The second row of facts: a table of two rows, the captions over the values, so that the values stay on one line
-    also when a caption wraps; the captions are aligned to the bottom of their row, on their values. The facts share
-    the width of the band equally: the first one is aligned to the left, the last one to the right, and one between
-    them is centred.
-  -->
-  <xsl:template name="efx:bottom-facts">
-    <xsl:param name="names" as="xs:string*"/>
-    <xsl:variable name="header" select="root(.)"/>
-    <fo:table table-layout="fixed" width="100%" space-before="9pt">
-      <xsl:for-each select="$names"><fo:table-column column-width="proportional-column-width(1)"/></xsl:for-each>
-      <fo:table-body>
-        <xsl:if test="some $name in $names satisfies efx:part-caption($header, $name) != ''">
-          <fo:table-row>
-            <xsl:for-each select="$names">
-              <fo:table-cell display-align="after">
-                <xsl:call-template name="efx:fact-padding"/>
-                <fo:block font-size="9pt" line-height="1.3" color="#767676" text-align="{efx:fact-align(position(), last())}">
-                  <xsl:value-of select="efx:breakable(efx:part-caption($header, .))"/>
-                </fo:block>
-              </fo:table-cell>
-            </xsl:for-each>
-          </fo:table-row>
-        </xsl:if>
-        <fo:table-row>
-          <xsl:for-each select="$names">
-            <fo:table-cell>
-              <xsl:call-template name="efx:fact-padding"/>
-              <fo:block font-size="9.75pt" line-height="1.3" letter-spacing="0.3pt" text-transform="uppercase" color="#333333"
-                  text-align="{efx:fact-align(position(), last())}">
-                <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="."/></xsl:call-template>
-              </fo:block>
-            </fo:table-cell>
-          </xsl:for-each>
-        </fo:table-row>
-      </fo:table-body>
-    </fo:table>
-  </xsl:template>
-
-  <#-- A gap of 18pt between two facts of the second row, half on each side. -->
-  <xsl:template name="efx:fact-padding">
-    <xsl:if test="position() gt 1"><xsl:attribute name="padding-start">9pt</xsl:attribute></xsl:if>
-    <xsl:if test="position() lt last()"><xsl:attribute name="padding-end">9pt</xsl:attribute></xsl:if>
-  </xsl:template>
-
-  <#-- How a fact of the second row is aligned: the first one to the left, the last one to the right (unless it is the
-       only one), the others centred. -->
-  <xsl:function name="efx:fact-align" as="xs:string">
-    <xsl:param name="position" as="xs:integer"/>
-    <xsl:param name="last" as="xs:integer"/>
-    <xsl:sequence select="if ($position = 1) then 'start' else if ($position = $last) then 'end' else 'center'"/>
-  </xsl:function>
 
   <#-- The caption of a part of the header: the caption of its first line, or an empty string. -->
   <xsl:function name="efx:part-caption" as="xs:string">
@@ -582,16 +560,6 @@
     <xsl:param name="name" as="xs:string"/>
     <xsl:sequence select="efx:text(efx:part-lines($header, $name)[1]/l:text/l:caption)"/>
   </xsl:function>
-
-  <#-- Facts of the title block side by side, separated by a dot. -->
-  <xsl:template name="efx:facts">
-    <xsl:param name="names" as="xs:string*"/>
-    <xsl:variable name="header" select="root(.)"/>
-    <xsl:for-each select="$names">
-      <xsl:if test="position() gt 1">&#160; · &#160;</xsl:if>
-      <xsl:call-template name="efx:part"><xsl:with-param name="header" select="$header"/><xsl:with-param name="name" select="."/></xsl:call-template>
-    </xsl:for-each>
-  </xsl:template>
 
   <#-- A line of the header section: "caption: content", the caption in grey; a nested line indented under it. -->
   <xsl:template match="l:line[efx:displays(.)]" mode="header-line">
