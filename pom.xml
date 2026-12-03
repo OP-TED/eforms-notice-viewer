@@ -52,6 +52,7 @@
     <version.dom4j>2.1.3</version.dom4j>
     <version.fop>2.12</version.fop>
     <version.freemarker>2.3.31</version.freemarker>
+    <version.jackson>3.3.0</version.jackson>
     <version.jsoup>1.14.3</version.jsoup>
     <version.junit>5.7.2</version.junit>
     <version.pdfbox>3.0.3</version.pdfbox>
@@ -77,6 +78,11 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${version.jackson}</version>
+      </dependency>
       <!-- eForms -->
       <dependency>
         <groupId>eu.europa.ted.eforms</groupId>
@@ -209,6 +215,12 @@
   </dependencyManagement>
 
   <dependencies>
+    <!-- Jackson 3, used by the JSON generator -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+
     <!-- eForms -->
     <dependency>
       <groupId>eu.europa.ted.eforms</groupId>
