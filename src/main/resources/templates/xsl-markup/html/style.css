@@ -1,5 +1,5 @@
 /* The notice viewer in the TED design system. The values are the design system's tokens, written out, because
-   the page loads no other stylesheet: text gray-100 #333333, muted text gray-75 #666666, rules gray-20 #d8d8d8,
+   the page loads no other stylesheet: text gray-100 #333333, muted text gray-75 #666666, rules gray-20 #d8d8d8, badges gray-10 #eeeeee,
    links eu-blue-100 #0e47cb, the selected tab forest-110 #2c862d, Arial throughout.
 
    The page has the header of the notice (class "notice-header") above three areas, each with a class of its own:
@@ -431,6 +431,19 @@ section {
 .value {
     font-size: inherit;
     color: inherit;
+}
+
+/* The label "undisclosed" that replaces a masked value: in a box, so that it does not look like a value of the
+   notice. It is a neutral badge of the design system: gray-75 bold on gray-10, 0.875rem, radius-sm. */
+.undisclosed {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 2px;
+    background-color: #eeeeee;
+    color: #666666;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5;
 }
 
 /* A value can hold a word longer than its line, such as a web address. It breaks inside that word, and only there,

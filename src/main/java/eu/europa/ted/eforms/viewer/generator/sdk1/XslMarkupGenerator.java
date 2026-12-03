@@ -34,6 +34,7 @@ import eu.europa.ted.efx.model.expressions.TypedExpression;
 import eu.europa.ted.efx.model.expressions.scalar.NumericExpression;
 import eu.europa.ted.efx.model.expressions.scalar.StringExpression;
 import eu.europa.ted.efx.model.templates.Conditional;
+import eu.europa.ted.efx.model.templates.FieldPrivacy;
 import eu.europa.ted.efx.model.templates.FragmentKind;
 import eu.europa.ted.efx.model.templates.FragmentOutline;
 import eu.europa.ted.efx.model.templates.HeaderPart;
@@ -268,6 +269,28 @@ public class XslMarkupGenerator implements MarkupGenerator {
   @Override
   public Markup renderLineBreak(TranslatorContext translatorContext) {
     return new Markup("<br/>");
+  }
+
+  /** The key of the label displayed instead of the value of a field that is masked in the notice. */
+  protected static final String UNDISCLOSED_LABEL_KEY = "auxiliary|text|undisclosed";
+
+  /**
+   * Displays the value of a field that can be withheld from publication. When any of the elements
+   * of the field that the template displays is masked in the notice, the label "undisclosed" is
+   * displayed instead of the whole value; otherwise the value is displayed as it is. Only this
+   * value is replaced: the rest of the line is displayed as it is. The label is in a box, so that
+   * it does not look like a value of the notice. The EFX-1 translator never calls this method.
+   */
+  @Override
+  public Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy,
+      final TranslatorContext translatorContext) {
+    logger.trace("Rendering the value of a field that can be withheld");
+
+    return generateMarkup(FreemarkerTemplate.WITHHOLDABLE,
+        Pair.of("value", value.script),
+        Pair.of("masked", privacy.isMasked().getScript()),
+        Pair.of("label", this.renderLabelFromKey(
+            new StringExpression("'" + UNDISCLOSED_LABEL_KEY + "'"), translatorContext).script));
   }
 
   /**
