@@ -21,7 +21,8 @@
 	                conditional.caption and a conditional.content property. If conditional.condition is true, then
 	                conditional.caption and conditional.content are displayed.
 	- caption:      The caption of the content: what the template of the line displays before the colon that separates
-	                it from the content, or empty when the template has no caption (always for a heading, and in EFX-1).
+	                it from the content, or empty when the template has no caption (always in EFX-1, and for a heading,
+	                except in the conditional that WHEN MASKED chooses).
 	                The colon itself is not passed: the viewer writes its own separator.
 	- content:      The content of this fragment.
 	                If the conditionals parameter is not empty, this is the content displayed when no condition is met
@@ -60,7 +61,7 @@
 	<#if conditionals?? && conditionals?size gt 0>
 		<xsl:choose>
 			<#list conditionals as item>
-				<xsl:when test="${item.condition}">
+				<xsl:when test="${item.condition?xml}">
 					<@captionedContent caption=item.caption content=item.content/>
 				</xsl:when>
 			</#list>

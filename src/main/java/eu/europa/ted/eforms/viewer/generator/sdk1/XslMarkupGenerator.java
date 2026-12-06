@@ -270,15 +270,15 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return new Markup("<br/>");
   }
 
-  /** The key of the label displayed instead of the value of a field that is masked in the notice. */
+  /** The key of the label "undisclosed", which the non-disclosure information shows. */
   protected static final String UNDISCLOSED_LABEL_KEY = "auxiliary|text|undisclosed";
 
   /**
    * Displays the value of a field that can be withheld from publication. When any of the elements
-   * of the field that the template displays is masked in the notice, the label "undisclosed" is
-   * displayed instead of the whole value; otherwise the value is displayed as it is. Only this
-   * value is replaced: the rest of the line is displayed as it is. The label is in a box, so that
-   * it does not look like a value of the notice. The EFX-1 translator never calls this method.
+   * of the field that the template displays is masked in the notice, the non-disclosure
+   * information of the field is displayed instead of the whole value; otherwise the value is
+   * displayed as it is. Only this value is replaced: the rest of the line is displayed as it is.
+   * The EFX-1 translator never calls this method.
    */
   @Override
   public Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy,
@@ -288,6 +288,21 @@ public class XslMarkupGenerator implements MarkupGenerator {
     return generateMarkup(FreemarkerTemplate.WITHHOLDABLE,
         Pair.of("value", value.script),
         Pair.of("masked", privacy.isMasked().getScript()),
+        Pair.of("nonDisclosureInformation",
+            this.renderNonDisclosureInformation(List.of(privacy), translatorContext).script));
+  }
+
+  /**
+   * Displays the non-disclosure information of fields that a notice withholds: today the label
+   * "undisclosed", in a box, so that it does not look like a value of the notice. The EFX-1
+   * translator never calls this method.
+   */
+  @Override
+  public Markup renderNonDisclosureInformation(final List<FieldPrivacy> privacies,
+      final TranslatorContext translatorContext) {
+    logger.trace("Rendering the non-disclosure information of fields that can be withheld");
+
+    return generateMarkup(FreemarkerTemplate.NON_DISCLOSURE_INFORMATION,
         Pair.of("label", this.renderLabelFromKey(
             new StringExpression("'" + UNDISCLOSED_LABEL_KEY + "'"), translatorContext).script));
   }

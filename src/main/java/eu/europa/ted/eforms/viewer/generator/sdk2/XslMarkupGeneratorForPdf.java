@@ -99,13 +99,22 @@ public class XslMarkupGeneratorForPdf extends XslMarkupGenerator {
         Pair.of("type", fieldTypeName(fieldType)));
   }
 
-  /** As on the HTML page, with the label marked for the box that output_file.ftl prints it in. */
+  /** As on the HTML page. */
   @Override
   public Markup renderWithholdableField(final Markup value, final FieldPrivacy privacy,
       final TranslatorContext translatorContext) {
     return generateMarkup(FreemarkerTemplate.WITHHOLDABLE_PDF,
         Pair.of("value", value.script),
         Pair.of("masked", privacy.isMasked().getScript()),
+        Pair.of("nonDisclosureInformation",
+            this.renderNonDisclosureInformation(List.of(privacy), translatorContext).script));
+  }
+
+  /** As on the HTML page, with the label marked for the box that output_file.ftl prints it in. */
+  @Override
+  public Markup renderNonDisclosureInformation(final List<FieldPrivacy> privacies,
+      final TranslatorContext translatorContext) {
+    return generateMarkup(FreemarkerTemplate.NON_DISCLOSURE_INFORMATION_PDF,
         Pair.of("label", this.renderLabelFromKey(
             new StringExpression("'" + UNDISCLOSED_LABEL_KEY + "'"), translatorContext).script));
   }

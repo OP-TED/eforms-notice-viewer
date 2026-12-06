@@ -22,7 +22,7 @@
 	<#if conditionals?? && conditionals?size gt 0>
 		<xsl:choose>
 			<#list conditionals as item>
-				<xsl:when test="${item.condition}">
+				<xsl:when test="${item.condition?xml}">
 					<@captionedContent caption=item.caption content=item.content/>
 				</xsl:when>
 			</#list>

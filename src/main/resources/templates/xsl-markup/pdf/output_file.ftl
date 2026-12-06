@@ -693,10 +693,13 @@
   </xsl:function>
 
   <#-- The text of a heading, as the bookmarks, the table of contents and the running header show it: its number, then
-       what it displays. -->
+       what it displays: its caption, when it has one, and its content, separated as in the heading itself. -->
   <xsl:function name="efx:heading-text" as="xs:string">
     <xsl:param name="line" as="element(l:line)"/>
-    <xsl:sequence select="normalize-space(string-join(($line/@number, efx:text($line/l:text)), ' '))"/>
+    <xsl:variable name="text" select="if ($line/l:text/l:caption)
+        then string-join((efx:text($line/l:text/l:caption), efx:text($line/l:text/l:content)), ': ')
+        else efx:text($line/l:text)"/>
+    <xsl:sequence select="normalize-space(string-join(($line/@number, $text), ' '))"/>
   </xsl:function>
 
   <#--
@@ -919,7 +922,7 @@
     </fo:inline>
   </xsl:template>
 
-  <#-- The label "undisclosed" that replaces a masked value (see withholdable.ftl): in a box, as on the HTML page, in
+  <#-- The label "undisclosed" that replaces a masked value (see non_disclosure_information.ftl): in a box, as on the HTML page, in
        the style of a neutral badge of the TED design system (gray-75 bold on gray-10). -->
   <xsl:template match="l:undisclosed" mode="inline">
     <fo:inline background-color="#eeeeee" color="#666666" font-weight="bold" font-size="0.875em"
@@ -937,6 +940,13 @@
   <#-- A line break inside a line: a line separator, which FOP breaks the line at (two of them leave an empty line). -->
   <xsl:template match="l:br" mode="inline">
     <xsl:text>&#x2028;</xsl:text>
+  </xsl:template>
+
+  <#-- A heading has a caption only in the alternative that it displays when a field that it names after MASKED is
+       masked: the caption, then the separator, then the non-disclosure information. -->
+  <xsl:template match="l:caption" mode="inline">
+    <xsl:apply-templates mode="inline"/>
+    <xsl:text>: </xsl:text>
   </xsl:template>
 
   <xsl:template match="*" mode="inline">

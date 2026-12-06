@@ -494,8 +494,9 @@ section {
     color: inherit;
 }
 
-/* The label "undisclosed" that replaces a masked value: in a box, so that it does not look like a value of the
-   notice. It is a neutral badge of the design system: gray-75 bold on gray-10, 0.875rem, radius-sm. */
+/* The label "undisclosed" that replaces a masked value (see non_disclosure_information.ftl): in a box, so that it does
+   not look like a value of the notice. It is a neutral badge of the design system: gray-75 bold on gray-10, 0.875rem,
+   radius-sm. */
 .undisclosed {
     display: inline-block;
     padding: 0 8px;
@@ -662,6 +663,17 @@ a:hover {
 .main section.bulleted section.normal,
 .main section.bulleted section.normal > .line-text {
     display: block;
+}
+
+/* A heading has a caption only in the alternative that it displays when a field that it names after MASKED is masked:
+   the caption, the separator and the non-disclosure information follow each other on the line, in every section. */
+.main section.heading > .line-text .captioned,
+.main section.heading > .line-text .captioned > .separator,
+.summary section.heading > .line-text .captioned,
+.summary section.heading > .line-text .captioned > .separator,
+.navigation section.heading > .line-text .captioned,
+.navigation section.heading > .line-text .captioned > .separator {
+    display: inline;
 }
 
 /* A normal line without a caption (no span "captioned" in what it displays) has 12px more space above it than other
