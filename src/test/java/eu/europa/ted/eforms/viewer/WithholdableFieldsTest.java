@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.jsoup.Jsoup;
@@ -36,7 +37,9 @@ import net.sf.saxon.s9api.XdmAtomicValue;
  * Displays the values of fields that a notice withholds from publication. The published notice holds a
  * masking value in their place; the Notice Viewer displays the label "undisclosed" instead of the
  * value of a masked field, and displays every other value, and the rest of the line, as it is. A
- * value that holds several elements of a field is replaced as a whole when any of them is masked.
+ * value that holds several elements of a field is replaced as a whole when any of them is masked. A
+ * line that names fields after MASKED displays its caption with the label "undisclosed" when any
+ * of these fields is masked.
  *
  * <p>
  * The test notice withholds the tender values and the information about economic operators. The value
@@ -237,6 +240,147 @@ class WithholdableFieldsTest {
         main.toString());
   }
 
+  // #region Lines that name fields after MASKED ---------------------------------
+
+  // The captions of the HTML tests have no spaces: the page writes the spaces of free text as other
+  // space characters.
+
+  @Test
+  void testUnlessMasked_DisplaysTheCaptionWithUndisclosed_WhenTheFieldIsMasked()
+      throws Exception {
+    final List<String> values = values(renderLine("WITH BT-720-Tender UNLESS MASKED"
+        + " BT-720-Tender DISPLAY Twice: ${BT-720-Tender * 2}", "en", notice()));
+    assertEquals(List.of("Twice: " + UNDISCLOSED, "Twice: 19,999,999.98"),
+        values);
+  }
+
+  @Test
+  void testUnlessMasked_DisplaysUndisclosedInABox() throws Exception {
+    final Element body = renderLine("WITH BT-720-Tender UNLESS MASKED BT-720-Tender"
+        + " DISPLAY Twice: ${BT-720-Tender * 2}", "en", notice());
+    assertEquals(List.of(UNDISCLOSED),
+        body.select(".main .undisclosed").stream().map(Element::text).collect(Collectors.toList()),
+        body.html());
+    assertEquals(List.of("Twice", "Twice"),
+        body.select(".main .caption").stream().map(Element::text).collect(Collectors.toList()),
+        body.html());
+  }
+
+  @Test
+  void testUnlessMasked_WithSeveralFields_IsUndisclosedWhenAnyOfThemIsMasked()
+      throws Exception {
+    // The rank of each tender is published; the value of tender TEN-0001 is masked.
+    final List<String> values = values(renderLine("WITH BT-720-Tender UNLESS MASKED"
+        + " BT-171-Tender, BT-720-Tender DISPLAY Rank: ${BT-171-Tender}", "en", notice()));
+    assertEquals(List.of("Rank: " + UNDISCLOSED, "Rank: 4"), values);
+  }
+
+  @Test
+  void testUnlessMasked_WithSeveralFields_IsUndisclosedWhenTheFirstIsMasked() throws Exception {
+    final List<String> values = values(renderLine("WITH BT-720-Tender UNLESS MASKED"
+        + " BT-720-Tender, BT-171-Tender DISPLAY Rank: ${BT-171-Tender}", "en", notice()));
+    assertEquals(List.of("Rank: " + UNDISCLOSED, "Rank: 4"), values);
+  }
+
+  @Test
+  void testUnlessMasked_OnABulletedLine() throws Exception {
+    final Element body = renderLine("* WITH BT-720-Tender UNLESS MASKED BT-720-Tender"
+        + " DISPLAY Twice: ${BT-720-Tender * 2}", "en", notice());
+    assertEquals(List.of("Twice: " + UNDISCLOSED, "Twice: 19,999,999.98"),
+        body.select(".main section.bulleted").stream().map(Element::text)
+            .collect(Collectors.toList()));
+  }
+
+  @Test
+  void testWhenMasked_InAHeading_DisplaysTheCaptionWithUndisclosed() throws Exception {
+    final Element body = renderLine("1 WITH BT-720-Tender WHEN MASKED BT-720-Tender"
+        + " DISPLAY Value OTHERWISE DISPLAY Value ${BT-720-Tender * 2}", "en", notice());
+    final List<Element> headings = body.select(".main section.heading");
+    assertEquals(2, headings.size(), body.html());
+    assertEquals("Value: " + UNDISCLOSED, headings.get(0).text());
+    assertEquals(List.of("Value"),
+        headings.get(0).select(".caption").stream().map(Element::text).collect(Collectors.toList()));
+    // The page writes the spaces of free text as other space characters.
+    assertEquals("Value 19,999,999.98", headings.get(1).text().replaceAll("\\p{Zs}", " "));
+  }
+
+  @Test
+  void testWhenMasked_InAHeadingOfThePdf_DisplaysTheCaptionWithUndisclosed() throws Exception {
+    final String xsl = XslGenerator.Builder
+        .create(new DependencyFactoryForUnitTesting(SDK_ROOT_DIR))
+        .build()
+        .generateString(SDK_VERSION, "1 WITH BT-720-Tender WHEN MASKED BT-720-Tender"
+            + " DISPLAY Value OTHERWISE DISPLAY Value ${BT-720-Tender * 2};\n",
+            XslGenerator.PDF, NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS, true);
+    final byte[] pdf = viewer().generatePdfBytes("en", "withheld-test", notice(), xsl);
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      final String text = new PDFTextStripper().getText(document);
+      assertTrue(Pattern.compile("(?U)Value:\\s+" + UNDISCLOSED).matcher(text).find(), text);
+      assertTrue(Pattern.compile("(?U)Value\\s+19,999,999\\.98").matcher(text).find(), text);      // The bookmarks join the caption and its content as the heading does.
+      final List<String> bookmarks = new ArrayList<>();
+      for (PDOutlineItem item : document.getDocumentCatalog().getDocumentOutline().children()) {
+        bookmarks.add(item.getTitle());
+      }
+      assertTrue(bookmarks.stream().anyMatch(title -> title.endsWith("Value: " + UNDISCLOSED)),
+          bookmarks.toString());
+    }
+  }
+
+  @Test
+  void testWhenMasked_IsChosenBeforeTheOtherAlternatives() throws Exception {
+    // The masked value -1 would otherwise be displayed as small.
+    final List<String> values = values(renderLine("WITH BT-720-Tender WHEN MASKED"
+        + " BT-720-Tender DISPLAY Size WHEN BT-720-Tender < 1000 DISPLAY Size: small"
+        + " OTHERWISE DISPLAY Size: large", "en", notice()));
+    // The condition with '<' is escaped in the style sheet.
+    assertEquals(List.of("Size: " + UNDISCLOSED, "Size: large"), values);
+  }
+
+  @Test
+  void testWhenMasked_WithNothingAfterDisplay_DisplaysUndisclosedAlone() throws Exception {
+    final List<String> values = values(renderLine("WITH BT-720-Tender WHEN MASKED"
+        + " BT-720-Tender DISPLAY OTHERWISE DISPLAY ${BT-720-Tender * 2}", "en", notice()));
+    assertEquals(List.of(UNDISCLOSED, "19,999,999.98"), values);
+  }
+
+  @Test
+  void testUnlessMasked_InThePdf_DisplaysTheCaptionWithUndisclosed() throws Exception {
+    final String xsl = XslGenerator.Builder
+        .create(new DependencyFactoryForUnitTesting(SDK_ROOT_DIR))
+        .build()
+        .generateString(SDK_VERSION, "WITH BT-720-Tender UNLESS MASKED BT-720-Tender"
+            + " DISPLAY Twice the value: ${BT-720-Tender * 2};\n",
+            XslGenerator.PDF, NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS, true);
+    final byte[] pdf = viewer().generatePdfBytes("en", "withheld-test", notice(), xsl);
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      final String text = new PDFTextStripper().getText(document);
+      assertTrue(Pattern.compile("(?U)Twice the value\\s+" + UNDISCLOSED).matcher(text).find(),
+          text);
+      assertTrue(Pattern.compile("(?U)Twice the value\\s+19,999,999\\.98").matcher(text).find(),
+          text);
+    }
+  }
+
+  @Test
+  void testWhenMasked_InThePdf_IsChosenBeforeTheOtherAlternatives() throws Exception {
+    final String xsl = XslGenerator.Builder
+        .create(new DependencyFactoryForUnitTesting(SDK_ROOT_DIR))
+        .build()
+        .generateString(SDK_VERSION, "WITH BT-720-Tender WHEN MASKED BT-720-Tender"
+            + " DISPLAY Size WHEN BT-720-Tender > 1000 DISPLAY Size: large"
+            + " OTHERWISE DISPLAY Size: small;\n",
+            XslGenerator.PDF, NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS, true);
+    final byte[] pdf = viewer().generatePdfBytes("en", "withheld-test", notice(), xsl);
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      final String text = new PDFTextStripper().getText(document);
+      assertTrue(Pattern.compile("(?U)Size\\s+" + UNDISCLOSED).matcher(text).find(), text);
+      assertTrue(Pattern.compile("(?U)Size\\s+large").matcher(text).find(), text);
+      assertFalse(text.contains("small"), text);
+    }
+  }
+
+  // #endregion Lines that name fields after MASKED ------------------------------
+
   private static NoticeDocument notice() throws Exception {
     return new NoticeDocument(Files.readString(NOTICE, NoticeViewerConstants.DEFAULT_CHARSET));
   }
@@ -272,10 +416,16 @@ class WithholdableFieldsTest {
   /** Renders one template line with the given context and template for a notice, and returns the page. */
   private static Element render(final String context, final String template, final String language,
       final NoticeDocument notice) throws Exception {
+    return renderLine("WITH " + context + " DISPLAY " + template, language, notice);
+  }
+
+  /** Renders one template line for a notice, and returns the page. */
+  private static Element renderLine(final String line, final String language,
+      final NoticeDocument notice) throws Exception {
     final Path xsl = XslGenerator.Builder
         .create(new DependencyFactoryForUnitTesting(SDK_ROOT_DIR))
         .build()
-        .generateFile(SDK_VERSION, "withheld-test", "WITH " + context + " DISPLAY " + template + ";\n",
+        .generateFile(SDK_VERSION, "withheld-test", line + ";\n",
             NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS, true);
     final String html = viewer().generateHtmlString(language, "withheld-test", notice,
         Files.readString(xsl, NoticeViewerConstants.DEFAULT_CHARSET));
