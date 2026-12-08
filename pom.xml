@@ -3,7 +3,7 @@
 
   <groupId>eu.europa.ted.eforms</groupId>
   <artifactId>eforms-notice-viewer</artifactId>
-  <version>0.14.0</version>
+  <version>0.15.0</version>
 
   <name>eForms Notice Viewer</name>
   <description>eForms Notice Viewer sample application.</description>
@@ -33,7 +33,7 @@
   </scm>
 
   <properties>
-    <project.build.outputTimestamp>2026-11-30T04:32:29Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-08T07:55:46Z</project.build.outputTimestamp>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -42,16 +42,17 @@
     <maven.compiler.release>${java.version}</maven.compiler.release>
 
     <!-- Versions - eForms -->
-    <version.efx-toolkit>2.0.0-alpha.10</version.efx-toolkit>
-    <version.eforms-core>2.0.0-alpha.1</version.eforms-core>
+    <version.efx-toolkit>2.0.0-alpha.11</version.efx-toolkit>
+    <version.eforms-core>2.0.0-alpha.2</version.eforms-core>
 
     <!-- Versions - Third-party libraries -->
     <version.antlr4>4.13.1</version.antlr4>
-    <version.commons-lang3>3.12.0</version.commons-lang3>
+    <version.commons-lang3>3.18.0</version.commons-lang3>
     <version.commons-jcs3>3.1</version.commons-jcs3>
     <version.dom4j>2.1.3</version.dom4j>
     <version.fop>2.12</version.fop>
     <version.freemarker>2.3.31</version.freemarker>
+    <version.jackson>3.3.0</version.jackson>
     <version.jsoup>1.14.3</version.jsoup>
     <version.junit>5.7.2</version.junit>
     <version.pdfbox>3.0.3</version.pdfbox>
@@ -77,6 +78,11 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${version.jackson}</version>
+      </dependency>
       <!-- eForms -->
       <dependency>
         <groupId>eu.europa.ted.eforms</groupId>
@@ -209,6 +215,12 @@
   </dependencyManagement>
 
   <dependencies>
+    <!-- Jackson 3, used by the JSON generator -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+
     <!-- eForms -->
     <dependency>
       <groupId>eu.europa.ted.eforms</groupId>

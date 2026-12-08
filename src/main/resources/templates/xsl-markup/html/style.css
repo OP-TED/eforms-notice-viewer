@@ -1,5 +1,5 @@
 /* The notice viewer in the TED design system. The values are the design system's tokens, written out, because
-   the page loads no other stylesheet: text gray-100 #333333, muted text gray-75 #666666, rules gray-20 #d8d8d8,
+   the page loads no other stylesheet: text gray-100 #333333, muted text gray-75 #666666, rules gray-20 #d8d8d8, badges gray-10 #eeeeee,
    links eu-blue-100 #0e47cb, the selected tab forest-110 #2c862d, Arial throughout.
 
    The page has the header of the notice (class "notice-header") above three areas, each with a class of its own:
@@ -42,72 +42,91 @@ body {
     flex-direction: column;
 }
 
-/* The header of the notice (see header.ftl): the design system's PageHeader, on gray-5 #f5f5f5. From top to bottom:
-   the first row of facts, the heading in 32px bold, the subheading in 16px, the other lines of the header section in
-   14px, each as "caption: value", with the caption in #666666 and a nested line indented, and the second row of
-   facts. The facts are in 13px capitals in #666666, separated by a middle dot. In both rows, the facts on the left
-   stay together and the facts on the right are pushed to the right end, their text aligned to the right. A fact that
-   does not fit wraps on itself, between words only, and a row breaks in two only when its facts do not fit even so.
-   A fact shows its value: its caption is for screen readers, which read it before the value. The header takes at
-   most half the height of the page and scrolls within it when it is taller, so that the notice under it always stays
-   in view. */
+/* The header of the notice (see header.ftl): the design system's PageHeader, on gray-5 #f5f5f5. On the left, the
+   heading in 32px bold, the subheading close under it in 16px, and the other lines of the header section in 14px,
+   each as "caption: value", with the caption in #666666 and a nested line indented. On the right, next to the
+   heading and 64px apart from it, the OJ S issue number and the publication date, one under the other, each in 14px
+   bold under its caption in #666666. Under both, set 24px apart, the main nature in 13px capitals in #666666 and the
+   notice type under it in 14px bold. On a narrow page (768px or less), the publication facts move under the
+   subheading, side by side on the left, before the other lines. The header takes at most half the height of the page
+   and scrolls within it when it is taller, so that the notice under it always stays in view; it is not shown when it
+   displays nothing that the page shows (only the title of the notice, or parts whose lines display nothing). */
 .notice-header {
     flex: none;
     max-height: 50vh;
     overflow: auto;
     box-sizing: border-box;
-    padding: 16px 24px 28px;
+    padding: 20px 24px 24px;
     background: #f5f5f5;
     color: #333333;
 }
 
-.notice-header .top-facts,
-.notice-header .bottom-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 6px 16px;
+.notice-header:not(:has(.heading > section, .subheading > section, .lines section, .fact > section)) {
+    display: none;
 }
 
-.notice-header .top-facts {
-    margin: 12px 0 6px;
+/* The heading and the subheading, then the other lines, on the left; the publication facts on the right, across
+   both rows. The second row takes any height that the publication facts add, so that the other lines stay close
+   under the subheading. */
+.notice-header .headline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "headings publication"
+        "lines publication";
+    align-items: start;
 }
 
-.notice-header .facts.start {
-    flex: none;
-    max-width: 100%;
+.notice-header .headings {
+    grid-area: headings;
 }
 
-.notice-header .facts.end {
-    flex: 1 1 min-content;
-    max-width: max-content;
-    margin-left: auto;
-    text-align: right;
-}
-
-.notice-header .bottom-facts {
-    margin: 12px 0 0;
-}
-
-.notice-header .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 0;
+.notice-header .heading {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.8125rem;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+}
+
+.notice-header .subheading {
+    margin: 4px 0 0;
+    font-size: 1rem;
+    line-height: 1.62;
+}
+
+.notice-header .lines {
+    grid-area: lines;
+    margin: 8px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.62;
+}
+
+.notice-header .lines .caption {
     color: #666666;
 }
 
+.notice-header .lines section section {
+    padding-left: 16px;
+}
+
+.notice-header .facts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+/* A list of facts none of which displays anything for the notice is not shown. */
+.notice-header .facts:not(:has(.fact > section)) {
+    display: none;
+}
+
 /* A fact is a row of its values: a part can display one line, a section, for each of several elements of the
-   notice. The values follow each other separated by commas, as in the PDF, and wrap as needed. A fact whose line
-   displays nothing for the notice is not shown. */
+   notice. The values follow each other separated by commas, and wrap as needed. A fact whose line displays nothing
+   for the notice is not shown. */
 .notice-header .fact {
-    flex: 1 1 min-content;
-    max-width: max-content;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -122,20 +141,62 @@ body {
     content: ",";
 }
 
-/* The middle dot before a fact that follows another shown fact of its group, at the start of its first value, so
-   that it always stays on the line of that value: decoration only, which screen readers skip. */
-.notice-header .fact:has(> section) ~ .fact:has(> section) > section:first-child::before {
-    content: "\00B7";
-    content: "\00B7" / "";
-    padding: 0 0.6em;
-}
-
+/* A value wraps between words only. */
 .notice-header .fact .value {
     overflow-wrap: normal;
 }
 
-.notice-header .fact .caption,
-.notice-header .fact .separator {
+/* The OJ S issue number and the publication date: each value in bold under its caption, aligned to the right. */
+.notice-header .facts.publication {
+    grid-area: publication;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-left: 64px;
+    text-align: right;
+    font-weight: 700;
+}
+
+.notice-header .facts.publication .fact {
+    justify-content: flex-end;
+}
+
+.notice-header .facts.publication .captioned {
+    display: flex;
+    flex-direction: column;
+}
+
+.notice-header .facts.publication .caption {
+    font-weight: 400;
+    color: #666666;
+}
+
+.notice-header .facts.publication .separator {
+    display: none;
+}
+
+/* The main nature, then the notice type: their values only, their captions for screen readers. */
+.notice-header .headline:has(section) + .facts.kind {
+    margin-top: 24px;
+}
+
+.notice-header .facts.kind .main-nature {
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #666666;
+}
+
+.notice-header .facts.kind .notice-type {
+    font-weight: 700;
+}
+
+.notice-header .facts.kind .main-nature + .notice-type {
+    margin-top: 2px;
+}
+
+.notice-header .facts.kind .caption,
+.notice-header .facts.kind .separator {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -144,31 +205,31 @@ body {
     white-space: nowrap;
 }
 
-.notice-header .heading {
-    margin: 0;
-    font-size: 2rem;
-    line-height: 1.15;
-    font-weight: 700;
-}
+@media (max-width: 768px) {
+    .notice-header .headline {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas:
+            "headings"
+            "publication"
+            "lines";
+    }
 
-.notice-header .subheading {
-    margin: 12px 0 0;
-    font-size: 1rem;
-    line-height: 1.62;
-}
+    .notice-header .heading {
+        font-size: 1.5rem;
+    }
 
-.notice-header .lines {
-    margin: 8px 0 0;
-    font-size: 0.875rem;
-    line-height: 1.62;
-}
+    .notice-header .facts.publication {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin: 12px 0 0;
+        text-align: left;
+    }
 
-.notice-header .lines .caption {
-    color: #666666;
-}
-
-.notice-header .lines section section {
-    padding-left: 16px;
+    .notice-header .facts.publication .fact {
+        justify-content: flex-start;
+    }
 }
 
 /* Tab bar: the design system's Tabs. 16px labels in #333333, the selected one bold with a 3px forest-110 line
@@ -433,6 +494,20 @@ section {
     color: inherit;
 }
 
+/* The label "undisclosed" that replaces a masked value (see non_disclosure_information.ftl): in a box, so that it does
+   not look like a value of the notice. It is a neutral badge of the design system: gray-75 bold on gray-10, 0.875rem,
+   radius-sm. */
+.undisclosed {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 2px;
+    background-color: #eeeeee;
+    color: #666666;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
 /* A value can hold a word longer than its line, such as a web address. It breaks inside that word, and only there,
    so that a narrow page does not scroll sideways. */
 .value {
@@ -588,6 +663,17 @@ a:hover {
 .main section.bulleted section.normal,
 .main section.bulleted section.normal > .line-text {
     display: block;
+}
+
+/* A heading has a caption only in the alternative that it displays when a field that it names after MASKED is masked:
+   the caption, the separator and the non-disclosure information follow each other on the line, in every section. */
+.main section.heading > .line-text .captioned,
+.main section.heading > .line-text .captioned > .separator,
+.summary section.heading > .line-text .captioned,
+.summary section.heading > .line-text .captioned > .separator,
+.navigation section.heading > .line-text .captioned,
+.navigation section.heading > .line-text .captioned > .separator {
+    display: inline;
 }
 
 /* A normal line without a caption (no span "captioned" in what it displays) has 12px more space above it than other

@@ -95,8 +95,10 @@ class PdfOutputTest {
       "#HEADING WITH ND-Root DISPLAY Heading of the notice;",
       "#TITLE WITH ND-Root DISPLAY Title of the notice;",
       "#COUNTRY WITH ND-Root DISPLAY Country: Narnia;",
+      "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Main classification: 66510000;",
       "#MAIN-NATURE WITH ND-Root DISPLAY Main nature: services;",
       "#FORM-TYPE WITH ND-Root DISPLAY Form type: Narnian competition;",
+      "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: Contract notice;",
       "#PUBLICATION-NUMBER WITH ND-Root DISPLAY 00123456-2026;",
       "#OJ-ISSUE WITH ND-Root DISPLAY OJ S issue number: 123/2026;",
       "#PUBLICATION-DATE WITH ND-Root DISPLAY 12/11/2026;",
@@ -237,7 +239,7 @@ class PdfOutputTest {
   }
 
   @Test
-  void testAFactOfTheSecondRow_ShowsItsCaptionAboveItsValue() throws Exception {
+  void testAPublicationFact_ShowsItsCaptionAboveItsValue() throws Exception {
     try (PDDocument pdf = Loader.loadPDF(pdf(TEMPLATE))) {
       final String page = textOfPage(pdf, 1);
       final int caption = page.indexOf("OJ S issue number");
@@ -246,6 +248,74 @@ class PdfOutputTest {
       // A fact without caption shows its value only.
       assertTrue(page.contains("12/11/2026"), page);
     }
+  }
+
+  @Test
+  void testThePublicationFacts_AreNextToTheHeading() throws Exception {
+    final Processor processor = new Processor(false);
+    final XdmNode fo = fo(processor, TEMPLATE);
+    final XPathCompiler xpath = processor.newXPathCompiler();
+    xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
+    final String row = "//fo:block[@background-color]//fo:table-row";
+    assertEquals("true", xpath.evaluate(
+        "contains(string((" + row + "/fo:table-cell)[1]), 'Heading of the notice')", fo).toString());
+    assertEquals("true", xpath.evaluate(
+        "contains(string((" + row + "/fo:table-cell)[2]), '123/2026')", fo).toString());
+    assertEquals("true", xpath.evaluate(
+        "contains(string((" + row + "/fo:table-cell)[2]), '12/11/2026')", fo).toString());
+  }
+
+  @Test
+  void testATitleBlockWithAHeadingButNoPublicationFacts_HasNoTable_AndSetsTheNoticeTypeApart()
+      throws Exception {
+    final Processor processor = new Processor(false);
+    final XdmNode fo = fo(processor, String.join("\n",
+        "WITH ND-Root DISPLAY Main line: value;",
+        "--- HEADER ---",
+        "#HEADING WITH ND-Root DISPLAY Heading;",
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: Contract notice;",
+        ""));
+    final XPathCompiler xpath = processor.newXPathCompiler();
+    xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
+    final String band = "//fo:block[@background-color]";
+    assertEquals("0", xpath.evaluate("count(" + band + "//fo:table)", fo).toString());
+    assertEquals("true", xpath.evaluate(
+        "contains(string(" + band + "//fo:block[@space-before = '18pt']), 'Contract notice')", fo)
+        .toString());
+  }
+
+  @Test
+  void testATitleBlockWithoutHeading_LeavesTheFirstHeadingOfTheNoticeAtLevel1() throws Exception {
+    final Processor processor = new Processor(false);
+    final XdmNode fo = fo(processor, String.join("\n",
+        "1 WITH ND-Root DISPLAY Procedure;",
+        "\tWITH ND-Root DISPLAY Line: value;",
+        "--- HEADER ---",
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: Contract notice;",
+        ""));
+    final XPathCompiler xpath = processor.newXPathCompiler();
+    xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
+    assertEquals("1", xpath.evaluate("count(//fo:block[@background-color])", fo).toString());
+    assertEquals("H1", xpath.evaluate("string((//fo:flow//fo:block[starts-with(@role, 'H')])[1]/@role)", fo)
+        .toString());
+  }
+
+  @Test
+  void testATitleBlockWithoutPublicationFacts_HasNoTableNorSpaceAboveTheNoticeType()
+      throws Exception {
+    final Processor processor = new Processor(false);
+    final XdmNode fo = fo(processor, String.join("\n",
+        "WITH ND-Root DISPLAY Main line: value;",
+        "--- HEADER ---",
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: Contract notice;",
+        ""));
+    final XPathCompiler xpath = processor.newXPathCompiler();
+    xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
+    final String band = "//fo:block[@background-color]";
+    assertEquals("1", xpath.evaluate("count(" + band + ")", fo).toString());
+    assertEquals("0", xpath.evaluate("count(" + band + "//fo:table)", fo).toString());
+    assertEquals("0", xpath.evaluate("count(" + band + "//fo:block[@space-before = '18pt'])", fo)
+        .toString());
   }
 
   @Test
@@ -268,10 +338,11 @@ class PdfOutputTest {
         "\tWITH ND-Root DISPLAY Line: value;",
         "--- HEADER ---",
         "#COUNTRY WITH ND-Root DISPLAY Country: Narnia;",
-        // A printed part, but a caption with an empty value: the notice has no change, so no BT-758.
-        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Main classification: ${BT-758-notice};",
+        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Main classification: some;",
         "#FORM-TYPE WITH ND-Root DISPLAY Form type: competition;",
-        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: some;",
+        // A printed part, but a caption with an empty value: the notice has no change, so no BT-758.
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: ${BT-758-notice};",
+        "#PUBLICATION-NUMBER WITH ND-Root DISPLAY Publication number: 00123456-2026;",
         ""));
     final XPathCompiler xpath = processor.newXPathCompiler();
     xpath.declareNamespace("fo", "http://www.w3.org/1999/XSL/Format");
@@ -282,47 +353,53 @@ class PdfOutputTest {
   }
 
   @Test
-  void testAFactOfTheFirstRowWithoutValue_IsLeftOut() throws Exception {
+  void testAFactWithoutValue_IsLeftOut() throws Exception {
     try (PDDocument pdf = Loader.loadPDF(pdf(String.join("\n",
         "WITH ND-Root DISPLAY Main line: value;",
         "--- HEADER ---",
         "#HEADING WITH ND-Root DISPLAY Heading;",
         // Captions with empty values, one for each lot (the notice has no change, so no BT-758).
-        "#MAIN-CLASSIFICATION WITH ND-Lot DISPLAY Main classification: ${BT-758-notice};",
         "#MAIN-NATURE WITH ND-Root DISPLAY Main nature: services;",
+        "#NOTICE-TYPE WITH ND-Lot DISPLAY Notice type: ${BT-758-notice};",
         "")))) {
       final String page = textOfPage(pdf, 1);
       assertTrue(page.contains("SERVICES"), page);
       assertFalse(page.contains(","), page);
-      assertFalse(page.toUpperCase().contains("MAIN CLASSIFICATION"), page);
+      assertFalse(page.toUpperCase().contains("NOTICE TYPE"), page);
     }
   }
 
   @Test
-  void testTheFirstRowOfFacts_ShowsValuesOnly_AndNoCountryNorFormType() throws Exception {
+  void testTheMainNatureAndTheNoticeType_ShowTheirValuesOnly_AndNoCountryNorFormType()
+      throws Exception {
     try (PDDocument pdf = Loader.loadPDF(pdf(TEMPLATE))) {
       final String page = textOfPage(pdf, 1);
+      // The main nature, then the notice type under it, their values only.
       assertTrue(page.contains("SERVICES"), page);
+      assertTrue(page.indexOf("Contract notice") > page.indexOf("SERVICES"), page);
       assertFalse(page.contains("Main nature"), page);
-      // The country and the form type are not printed, as on the TED website.
+      assertFalse(page.contains("Notice type"), page);
+      // The country, the form type and the main classification are not printed: the heading and
+      // the subheading of a notice already show them.
       assertFalse(page.toUpperCase().contains("NARNIA"), page);
+      assertFalse(page.contains("66510000"), page);
     }
   }
 
   @Test
   void testFactsOfTheWidestLetters_DoNotFailThePdf() throws Exception {
     // W and the em dash are among the widest characters: a caption and a value made of them are
-    // wider than their estimate from the number of characters, and must still fit in their column
-    // (or wrap).
+    // wider than their estimate from the number of characters, and must still fit in the column
+    // of the publication facts, the narrowest of the title block (or wrap).
     final String text = textOf(pdf(String.join("\n",
         "WITH ND-Root DISPLAY Main line: value;",
         "--- HEADER ---",
         "#HEADING WITH ND-Root DISPLAY Heading;",
-        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY " + "W".repeat(40) + ": " + "W".repeat(12) + ";",
-        "#MAIN-NATURE WITH ND-Root DISPLAY " + "\u2014".repeat(20) + ": " + "\u2014".repeat(8) + ";",
+        "#MAIN-NATURE WITH ND-Root DISPLAY Main nature: services;",
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: Contract notice;",
         "#PUBLICATION-NUMBER WITH ND-Root DISPLAY Notice publication number: 00786631-2026;",
-        "#OJ-ISSUE WITH ND-Root DISPLAY OJ S issue number: 220/2026;",
-        "#PUBLICATION-DATE WITH ND-Root DISPLAY Publication date: 12/11/2026;",
+        "#OJ-ISSUE WITH ND-Root DISPLAY " + "W".repeat(40) + ": " + "W".repeat(12) + ";",
+        "#PUBLICATION-DATE WITH ND-Root DISPLAY " + "\u2014".repeat(20) + ": " + "\u2014".repeat(8) + ";",
         "")));
     assertTrue(text.replace("\u200B", "").contains("W".repeat(12)), text);
     assertTrue(text.contains("\u2014".repeat(8)), text);
@@ -330,9 +407,9 @@ class PdfOutputTest {
 
   @Test
   void testAWordWiderThanItsColumn_IsBrokenAndPrintedInFull() throws Exception {
-    // A word of the widest characters in a fact of the title block, and a long word in a caption
-    // nested six levels deep, where the caption column is narrowest: both are wider than their
-    // column even when broken every 12 characters, so the notice is laid out again with words
+    // A word of the widest characters in a publication fact of the title block, and a long word in
+    // a caption nested six levels deep, where the caption column is narrowest: both are wider than
+    // their column even when broken every 12 characters, so the notice is laid out again with words
     // breakable anywhere.
     final String wide = "\u01C4".repeat(14);
     final String text = textOf(pdf(String.join("\n",
@@ -345,7 +422,7 @@ class PdfOutputTest {
         "\t\t\t\t\t\tWITH ND-Root DISPLAY Auftragsbekanntmachungsnummer: value;",
         "--- HEADER ---",
         "#HEADING WITH ND-Root DISPLAY Heading;",
-        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Type: " + wide + ";",
+        "#OJ-ISSUE WITH ND-Root DISPLAY Issue: " + wide + ";",
         "")));
     // The words are broken across lines, but printed in full.
     final String joined = text.replaceAll("\\s", "");

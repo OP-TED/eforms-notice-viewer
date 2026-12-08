@@ -68,21 +68,55 @@ class HeaderSectionTest {
   }
 
   @Test
-  void testTheSecondRowOfFacts_HasWhatIsBoughtOnTheLeftAndThePublicationOnTheRight()
-      throws Exception {
+  void testTheFacts_ArePublicationNextToTheHeadingAndWhatIsBoughtUnderIt() throws Exception {
     final Document html = Jsoup.parse(renderHtml(String.join("\n",
         "WITH ND-Root DISPLAY Main;",
         "--- HEADER ---",
         "#HEADING WITH ND-Root DISPLAY Heading;",
+        "#COUNTRY WITH ND-Root DISPLAY Country;",
         "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Classification;",
-        "#MAIN-NATURE WITH ND-Root DISPLAY Nature;",
+        "#MAIN-NATURE WITH ND-Root DISPLAY Main nature: services;",
+        "#FORM-TYPE WITH ND-Root DISPLAY Form;",
+        "#NOTICE-TYPE WITH ND-Root DISPLAY Notice type: contract notice;",
         "#PUBLICATION-NUMBER WITH ND-Root DISPLAY Number;",
+        "#OJ-ISSUE WITH ND-Root DISPLAY Issue;",
         "#PUBLICATION-DATE WITH ND-Root DISPLAY Date;",
+        "WITH ND-Root DISPLAY Buyer: CGDIS;",
         "")));
-    final Element row = html.selectFirst(".notice-header .bottom-facts");
-    assertTrue(row != null, "No second row of facts");
-    assertEquals("Nature Classification", textOf(row.selectFirst(".facts.start")));
-    assertEquals("Number Date", textOf(row.selectFirst(".facts.end")));
+    final Element header = html.selectFirst(".notice-header");
+    // The heading, then the OJ S issue and the publication date, then the other lines: the order
+    // of a narrow page, where they are one under the other.
+    final Element headline = header.selectFirst(".notice-header > .headline");
+    assertEquals(List.of("headings", "facts publication", "lines"),
+        headline.children().stream().map(Element::className).toList());
+    assertEquals("Issue Date", textOf(headline.selectFirst(".facts.publication")));
+    // Under them, what is bought, then the notice type, each with its caption for screen readers.
+    final Element kind = header.selectFirst(".notice-header > .facts.kind");
+    assertEquals("Main nature: services Notice type: contract notice", textOf(kind));
+    assertEquals("Main nature", textOf(kind.selectFirst(".main-nature .caption")));
+    assertEquals("Notice type", textOf(kind.selectFirst(".notice-type .caption")));
+    // The parts that the heading and the subheading already show are not repeated.
+    for (final String part : List.of("Classification", "Number", "Country", "Form")) {
+      assertFalse(textOf(header).contains(part), part);
+    }
+  }
+
+  @Test
+  void testAHeaderWithUnshownPartsOnly_HasNothingToShow() throws Exception {
+    // The page does not show such a header (see style.css): it has no heading, no line and no fact.
+    final Document html = Jsoup.parse(renderHtml(String.join("\n",
+        "WITH ND-Root DISPLAY Main;",
+        "--- HEADER ---",
+        "#TITLE WITH ND-Root DISPLAY Title;",
+        "#COUNTRY WITH ND-Root DISPLAY Country;",
+        "#MAIN-CLASSIFICATION WITH ND-Root DISPLAY Classification;",
+        "#FORM-TYPE WITH ND-Root DISPLAY Form;",
+        "#PUBLICATION-NUMBER WITH ND-Root DISPLAY Number;",
+        "")));
+    assertEquals("Title", html.title());
+    final Element header = html.selectFirst("body > header.notice-header");
+    assertTrue(header != null, "No header above the tabs");
+    assertTrue(header.children().isEmpty(), header.outerHtml());
   }
 
   @Test

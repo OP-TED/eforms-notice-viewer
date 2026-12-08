@@ -17,6 +17,8 @@ public enum FreemarkerTemplate {
   VARIABLE_DECLARATION("xsl-markup/html/variable_declaration.ftl"),
   DICTIONARY_DECLARATION("xsl-markup/html/dictionary_declaration.ftl"),
   FUNCTION_DECLARATION("xsl-markup/html/function_declaration.ftl"),
+  WITHHOLDABLE("xsl-markup/html/withholdable.ftl"),
+  NON_DISCLOSURE_INFORMATION("xsl-markup/html/non_disclosure_information.ftl"),
   // JSON templates
   OUTPUT_FILE_JSON("xsl-markup/json/output_file.ftl"),
   NOTICE_HEADER_JSON("xsl-markup/json/header.ftl"),
@@ -28,7 +30,9 @@ public enum FreemarkerTemplate {
   LABEL_FROM_KEY_PDF("xsl-markup/pdf/label_from_key.ftl"),
   LABEL_FROM_EXPRESSION_PDF("xsl-markup/pdf/label_from_expression.ftl"),
   VALUE_OF_PDF("xsl-markup/pdf/value_of.ftl"),
-  HYPERLINK_PDF("xsl-markup/pdf/hyperlink.ftl");
+  HYPERLINK_PDF("xsl-markup/pdf/hyperlink.ftl"),
+  WITHHOLDABLE_PDF("xsl-markup/pdf/withholdable.ftl"),
+  NON_DISCLOSURE_INFORMATION_PDF("xsl-markup/pdf/non_disclosure_information.ftl");
 
   private String path;
 

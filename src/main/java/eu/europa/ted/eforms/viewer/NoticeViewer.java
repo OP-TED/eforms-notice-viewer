@@ -46,7 +46,7 @@ public class NoticeViewer {
   private NoticeViewer(final Charset charset, final boolean enableXslProfiler,
       final boolean enableEfxProfiler, final URIResolver uriResolver, final boolean allowSnapshots,
       final boolean pdfSummary, final boolean pdfTableOfContents) {
-    this.charset = ObjectUtils.defaultIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
+    this.charset = ObjectUtils.getIfNull(charset, NoticeViewerConstants.DEFAULT_CHARSET);
     this.enableXslProfiler = enableXslProfiler;
     this.enableEfxProfiler = enableEfxProfiler;
     this.uriResolver = uriResolver;
@@ -105,7 +105,7 @@ public class NoticeViewer {
     Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
 
     final String sdkVersion = notice.getEformsSdkVersion();
-    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    viewId = ObjectUtils.getIfNull(viewId, notice.getNoticeSubType());
 
     final Path efxPath = getEfxPath(sdkVersion, viewId, sdkRoot);
 
@@ -187,7 +187,7 @@ public class NoticeViewer {
     Validate.notNull(notice, MSG_UNDEFINED_NOTICE_DOCUMENT);
 
     final String sdkVersion = notice.getEformsSdkVersion();
-    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    viewId = ObjectUtils.getIfNull(viewId, notice.getNoticeSubType());
 
     final Path efxPath = getEfxPath(sdkVersion, viewId, sdkRoot);
 
@@ -262,7 +262,7 @@ public class NoticeViewer {
   public Path generatePdfFile(final String language, String viewId, final NoticeDocument notice,
       final Path outputFile, final Path sdkRoot, final DecimalFormat symbols, boolean forceBuild)
       throws IOException, TransformerException, XPathExpressionException {
-    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    viewId = ObjectUtils.getIfNull(viewId, notice.getNoticeSubType());
     final String xslContents = generatePdfXsl(language, viewId, notice, sdkRoot, symbols, forceBuild);
     return generatePdfFile(language, viewId, notice, xslContents, outputFile);
   }
@@ -309,7 +309,7 @@ public class NoticeViewer {
   public byte[] generatePdfBytes(final String language, String viewId, final NoticeDocument notice,
       final Path sdkRoot, final DecimalFormat symbols, boolean forceBuild)
       throws IOException, TransformerException, XPathExpressionException {
-    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    viewId = ObjectUtils.getIfNull(viewId, notice.getNoticeSubType());
     final String xslContents = generatePdfXsl(language, viewId, notice, sdkRoot, symbols, forceBuild);
     return generatePdfBytes(language, viewId, notice, xslContents);
   }
@@ -380,7 +380,7 @@ public class NoticeViewer {
       throw new UnsupportedOperationException(MessageFormat.format(
           "PDF output needs a notice of SDK 2 or later; this notice is of SDK {0}", sdkVersion));
     }
-    viewId = ObjectUtils.defaultIfNull(viewId, notice.getNoticeSubType());
+    viewId = ObjectUtils.getIfNull(viewId, notice.getNoticeSubType());
 
     final Path efxPath = getEfxPath(sdkVersion, viewId, sdkRoot);
     logger.debug("Starting XSL generation for PDF using the EFX template at [{}]", efxPath);
@@ -403,7 +403,7 @@ public class NoticeViewer {
     final String sdkDir = sdkVersion.toStringWithoutPatch();
     final String resourcePath = SdkConstants.SdkResource.VIEW_TEMPLATES.getPath().toString();
     final String filename = MessageFormat.format("{0}.efx", viewId);
-    sdkRoot = ObjectUtils.defaultIfNull(sdkRoot, NoticeViewerConstants.DEFAULT_SDK_ROOT_DIR);
+    sdkRoot = ObjectUtils.getIfNull(sdkRoot, NoticeViewerConstants.DEFAULT_SDK_ROOT_DIR);
 
     Path efxPath = Path.of(sdkRoot.toString(), sdkDir, resourcePath, filename).toAbsolutePath();
     logger.debug("EFX path for view ID {} and SDK {}: {}", viewId, sdkVersionStr, efxPath);
@@ -431,7 +431,7 @@ public class NoticeViewer {
         .filter(StringUtils::isNotBlank)
         .orElse(notice.getPrimaryLanguage());
 
-    symbols = ObjectUtils.defaultIfNull(symbols,
+    symbols = ObjectUtils.getIfNull(symbols,
         NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS.getDecimalFormat());
 
     final List<String> otherLanguages = notice.getOtherLanguages();
@@ -465,7 +465,7 @@ public class NoticeViewer {
         .filter(StringUtils::isNotBlank)
         .orElse(notice.getPrimaryLanguage());
 
-    symbols = ObjectUtils.defaultIfNull(symbols,
+    symbols = ObjectUtils.getIfNull(symbols,
         NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS.getDecimalFormat());
 
     final List<String> otherLanguages = notice.getOtherLanguages();
