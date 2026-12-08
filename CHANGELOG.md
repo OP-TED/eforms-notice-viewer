@@ -1,3 +1,27 @@
+# eForms Notice Viewer 0.15.0 - Release Notes
+
+_The eForms Notice Viewer is a sample command line application that demonstrates how you can use the [eForms SDK](https://github.com/OP-TED/eForms-SDK) in a metadata driven application that visualises eForms notices._
+
+---
+
+## In this release
+
+This release uses EFX Toolkit 2.0.0-alpha.11 and eForms Core Library 2.0.0-alpha.2, and it displays notices of eForms SDK 2.0.0-alpha.7 as well as notices of SDK 1.
+
+For notices of SDK 2, the Notice Viewer now marks the values that a notice withholds from publication. In place of the masking value that the notice contains, such as "unpublished" or -1, it displays the label "undisclosed" in a small box, so that it is not mistaken for a value of the notice. The view templates of SDK 2.0.0-alpha.7 rely on this: they no longer write "undisclosed" themselves. When a line of a template depends on a withheld field, as the templates state with `UNLESS MASKED` or `WHEN MASKED`, the Notice Viewer displays the caption of the line followed by the same label, in the HTML page and in the PDF.
+
+The header of a notice of SDK 2 has a new layout. It shows the heading and the subheading as the view template gives them. On the right of the heading, it shows the number of the OJ S issue and the publication date. Below them, it shows the main nature of the contract and the notice type. The header no longer repeats the country, the form type, the publication number and the main classification, because the heading and the subheading already give them for most notices. The PDF keeps the publication number in the footer of its pages.
+
+The Notice Viewer now uses Jackson 3, through the EFX Toolkit and the eForms Core Library.
+
+Applications that reuse the Notice Viewer as a library and extend its markup generators must implement the new methods `renderWithholdableField` and `renderNonDisclosureInformation`, which the release notes of EFX Toolkit 2.0.0-alpha.11 describe. Use the option `--force` the first time that you display each view again, so that the style sheets kept in the cache are generated again.
+
+---
+
+Documentation for this sample application is available at: https://docs.ted.europa.eu/eforms/latest/notice-viewer
+
+---
+
 # eForms Notice Viewer 0.14.0 - Release Notes
 
 _The eForms Notice Viewer is a sample command line application that demonstrates how you can use the [eForms SDK](https://github.com/OP-TED/eForms-SDK) in a metadata driven application that visualises eForms notices._
