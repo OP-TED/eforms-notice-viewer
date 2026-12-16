@@ -119,6 +119,37 @@ class FormattedExpressionBlockTest {
   }
 
   @Test
+  void testDateTimeShort() throws Exception {
+    assertEquals("23/03/2023 20:59 +01:00", render("${BT-05(b)-notice:dateTime|short}"));
+  }
+
+  @Test
+  void testDateTimeMedium() throws Exception {
+    assertEquals("23 Mar 2023 20:59:32", render("${BT-05(b)-notice:dateTime|medium}"));
+  }
+
+  @Test
+  void testDateTimeLong() throws Exception {
+    assertEquals("23 March 2023 20:59:32 +01:00", render("${BT-05(b)-notice:dateTime|long}"));
+  }
+
+  @Test
+  void testDateTimeWithoutOptions_IsShort() throws Exception {
+    assertEquals("23/03/2023 20:59 +01:00", render("${BT-05(b)-notice:dateTime}"));
+  }
+
+  /**
+   * A function that takes and gives a date-time declares its parameter and its result with the
+   * XSLT type of a date-time, so that the stylesheet compiles.
+   */
+  @Test
+  void testDateTimeFunction() throws Exception {
+    assertEquals("23 Mar 2023 20:59:32", renderTemplate(
+        "LET date-time:?same(date-time:$moment) = $moment;\n"
+            + "WITH ND-Root DISPLAY ${?same(BT-05(b)-notice:dateTime)|medium};\n"));
+  }
+
+  @Test
   void testListOfDates_FormatsEachValue() throws Exception {
     assertEquals(String.join(", ", Collections.nCopies(8, "22 May 2023")),
         render("${BT-131(d)-Lot|medium}"));
@@ -193,10 +224,23 @@ class FormattedExpressionBlockTest {
    */
   private static String render(String context, String block, TranslatorOptions options)
       throws IOException, TransformerException, SAXException, ParserConfigurationException {
+    return renderTemplate("WITH " + context + " DISPLAY " + block + ";\n", options);
+  }
+
+  private static String renderTemplate(String template)
+      throws IOException, TransformerException, SAXException, ParserConfigurationException {
+    return renderTemplate(template, NoticeViewerConstants.DEFAULT_TRANSLATOR_OPTIONS);
+  }
+
+  /**
+   * Renders a template for the test notice, and returns the text displayed, as render does.
+   */
+  private static String renderTemplate(String template, TranslatorOptions options)
+      throws IOException, TransformerException, SAXException, ParserConfigurationException {
     final Path xsl = XslGenerator.Builder
         .create(new DependencyFactoryForUnitTesting(SDK_ROOT_DIR))
         .build()
-        .generateFile(SDK_VERSION, "expression-block-test", "WITH " + context + " DISPLAY " + block + ";\n", options, true);
+        .generateFile(SDK_VERSION, "expression-block-test", template, options, true);
     final String html = NoticeViewer.Builder
         .create()
         .withXsltProfiler(false)
