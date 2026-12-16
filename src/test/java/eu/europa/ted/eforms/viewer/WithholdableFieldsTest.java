@@ -209,13 +209,14 @@ class WithholdableFieldsTest {
 
   /**
    * The view template of the SDK for subtype 29 keeps the values that are not masked, and displays
-   * the masked name of a tenderer whose tender did not win as "undisclosed". The view template
-   * itself already replaces some masked values, such as the name and the size of the masked
-   * organisation in section 8; the name of the tenderer is replaced only by the Notice Viewer. The
-   * names of the other organisations, which the view template reads through predicates, stay as
-   * they are. The Notice Viewer also replaces the buyer's name in section 1.1: that line of the
-   * view template reads the names of all organisations, the masked one included, and only displays
-   * the first one.
+   * the masked name of a tenderer as "undisclosed", for its winning tender as well as for its other
+   * tender. The view template itself already replaces some masked values, such as the name and the
+   * size of the masked organisation in section 8. For the winning tender, the template
+   * roles-and-org-names names the tenderer after UNLESS MASKED; for the other tender, the name is
+   * replaced by the Notice Viewer. The names of the other organisations, which the view template
+   * reads through predicates, stay as they are. The Notice Viewer also replaces the buyer's name in
+   * section 1.1: that line of the view template reads the names of all organisations, the masked
+   * one included, and only displays the first one.
    */
   @Test
   void testTheViewTemplateOfTheNotice_ReplacesTheMaskedNameOfATenderer() throws Exception {
@@ -234,10 +235,12 @@ class WithholdableFieldsTest {
     assertTrue(Collections.indexOfSubList(main, List.of("Name of the tendering party: Competitor",
         "Official name: " + UNDISCLOSED, "Tender:", "Tender identifier: REF JKL/0003-01")) >= 0,
         main.toString());
-    // Only one masked name is left: the template roles-and-org-names computes it with
-    // "for ... return", and computed values are not part of the first version.
-    assertEquals(1, main.stream().filter("Official name: unpublished"::equals).count(),
+    // The winning tender: the template roles-and-org-names names the tenderer after UNLESS MASKED,
+    // so its masked name is also displayed as "undisclosed", and no masking value is left.
+    assertTrue(Collections.indexOfSubList(main, List.of("Name of the tendering party: Competitor",
+        "Official name: " + UNDISCLOSED, "Tender:", "Tender identifier: REF GHI/0003-01")) >= 0,
         main.toString());
+    assertFalse(main.stream().anyMatch(line -> line.contains("unpublished")), main.toString());
   }
 
   // #region Lines that name fields after MASKED ---------------------------------
