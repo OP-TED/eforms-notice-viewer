@@ -60,6 +60,7 @@ public class XslMarkupGenerator implements MarkupGenerator {
           Map.entry(EfxDataType.Number.class, new Markup("xs:decimal")), //
           Map.entry(EfxDataType.Date.class, new Markup("xs:date")), //
           Map.entry(EfxDataType.Time.class, new Markup("xs:time")), //
+          Map.entry(EfxDataType.DateTime.class, new Markup("xs:dateTime")), //
           Map.entry(EfxDataType.Duration.class, new Markup("xs:duration")), //
           Map.entry(EfxDataType.Node.class, new Markup("node()")) //
       );
